@@ -400,21 +400,30 @@
       osc.stop(t + 0.2);
     }
 
-    function get2027Points(baseFontSize) {
+    const textPointsCache = new Map();
+
+    function getTextPoints(text, baseFontSize) {
+      const key = `${text}_${baseFontSize}`;
+      if (textPointsCache.has(key)) return textPointsCache.get(key);
+
       const off = document.createElement('canvas');
       const octx = off.getContext('2d');
-      off.width = Math.ceil(baseFontSize * 3.1);
-      off.height = Math.ceil(baseFontSize * 1.35);
+      const isPhrase = text.length > 5;
+      const widthFactor = isPhrase ? 7.6 : 3.1;
+      const heightFactor = isPhrase ? 1.75 : 1.35;
+
+      off.width = Math.ceil(baseFontSize * widthFactor);
+      off.height = Math.ceil(baseFontSize * heightFactor);
 
       octx.fillStyle = '#fff';
       octx.font = `900 ${baseFontSize}px system-ui, sans-serif`;
       octx.textAlign = 'center';
       octx.textBaseline = 'middle';
-      octx.fillText('2027', off.width / 2, off.height / 2);
+      octx.fillText(text, off.width / 2, off.height / 2);
 
       const img = octx.getImageData(0, 0, off.width, off.height).data;
       const pts = [];
-      const step = 3;
+      const step = isPhrase ? 4 : 3;
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
           if (img[(y * off.width + x) * 4 + 3] > 130) {
@@ -422,6 +431,8 @@
           }
         }
       }
+
+      textPointsCache.set(key, pts);
       return pts;
     }
 
@@ -453,33 +464,38 @@
       }
     }
 
-    function explode2027At(cx, cy, scale = 0.85, tiltRad = 0) {
-      const fontSize = Math.max(54, Math.min(125, Math.floor(W() / 6.5)));
-      const pts = get2027Points(fontSize);
+    function explodeTextAt(text, cx, cy, scale = 0.85, tiltRad = 0, skewX = 0, scaleY = 1) {
+      const isPhrase = text.length > 5;
+      const fontSize = isPhrase
+        ? Math.max(24, Math.min(52, Math.floor(W() / 13.5)))
+        : Math.max(54, Math.min(125, Math.floor(W() / 6.5)));
+
+      const pts = getTextPoints(text, fontSize);
       const colorA = COLORS[Math.floor(Math.random() * COLORS.length)];
       const colorB = COLORS[Math.floor(Math.random() * COLORS.length)];
       const cos = Math.cos(tiltRad);
       const sin = Math.sin(tiltRad);
 
-      playPopSound(0.20, 1.1 - scale * 0.15);
+      playPopSound(isPhrase ? 0.24 : 0.20, 1.05 - scale * 0.15);
 
       for (const pt of pts) {
-        const sx = pt.x * scale;
-        const sy = pt.y * scale;
+        // Efek perspektif: kemiringan (tilt), foreshortening vertikal (scaleY), dan skew
+        const sx = (pt.x + pt.y * skewX) * scale;
+        const sy = pt.y * scaleY * scale;
         const rx = sx * cos - sy * sin;
         const ry = sx * sin + sy * cos;
 
         particles.push({
           mode: '2027',
-          x: cx + (Math.random() - 0.5) * 30,
+          x: cx + (Math.random() - 0.5) * 36,
           y: cy + 85 * scale,
           px: cx, py: cy + 85 * scale,
           tx: cx + rx,
           ty: cy + ry,
           age: 0,
-          hold: 42 + Math.floor(Math.random() * 18),
+          hold: isPhrase ? 58 + Math.floor(Math.random() * 20) : 42 + Math.floor(Math.random() * 18),
           alpha: 1,
-          size: Math.max(1.5, 2.3 * scale),
+          size: isPhrase ? Math.max(1.3, 1.85 * scale) : Math.max(1.5, 2.3 * scale),
           color: Math.random() < 0.7 ? colorA : colorB
         });
       }
@@ -502,8 +518,32 @@
         ty: targetY,
         color,
         type: opts.type || 'radial',
+        text: opts.text || '2027',
         scale: opts.scale || 1,
-        tilt: opts.tilt || 0
+        tilt: opts.tilt || 0,
+        skewX: opts.skewX ?? (Math.random() - 0.5) * 0.36,
+        scaleY: opts.scaleY ?? (0.76 + Math.random() * 0.34)
+      });
+    }
+
+    function launchHappyNewYearRocket() {
+      const sideBias = Math.random();
+      const targetX = sideBias < 0.5
+        ? W() * (0.18 + Math.random() * 0.22)
+        : W() * (0.60 + Math.random() * 0.22);
+      const targetY = H() * (0.12 + Math.random() * 0.22);
+
+      launchRocket({
+        startX: targetX + (Math.random() - 0.5) * 120,
+        targetX,
+        targetY,
+        type: 'text',
+        text: 'Happy New Year',
+        scale: 0.75 + Math.random() * 0.42,
+        tilt: (Math.random() - 0.5) * 0.42,
+        skewX: (Math.random() - 0.5) * 0.45,
+        scaleY: 0.72 + Math.random() * 0.38,
+        whistle: true
       });
     }
 
@@ -519,13 +559,20 @@
             startX: p.x + (Math.random() - 0.5) * 90,
             targetX: p.x,
             targetY: p.y,
-            type: '2027',
+            type: 'text',
+            text: '2027',
             scale: p.scale,
             tilt: p.tilt,
+            skewX: 0,
+            scaleY: 1,
             whistle: idx === 0
           });
         }, idx * 220);
       });
+
+      setTimeout(() => {
+        launchHappyNewYearRocket();
+      }, 460);
 
       for (let i = 0; i < 12; i++) {
         setTimeout(() => {
@@ -565,8 +612,11 @@
         ctx.stroke();
 
         if (Math.hypot(r.tx - r.x, r.ty - r.y) < 14) {
-          if (r.type === '2027') explode2027At(r.tx, r.ty, r.scale, r.tilt);
-          else explodeRadial(r.tx, r.ty, r.scale, 160);
+          if (r.type === 'text') {
+            explodeTextAt(r.text, r.tx, r.ty, r.scale, r.tilt, r.skewX, r.scaleY);
+          } else {
+            explodeRadial(r.tx, r.ty, r.scale, 160);
+          }
           rockets.splice(i, 1);
         }
       }
@@ -646,11 +696,18 @@
         launchRocket({
           targetX: Math.random() * W() * 0.7 + W() * 0.15,
           targetY: Math.random() * H() * 0.34 + H() * 0.14,
-          type: '2027',
+          type: 'text',
+          text: '2027',
           scale: 0.6 + Math.random() * 0.52,
           tilt: (Math.random() - 0.5) * 0.32,
+          skewX: 0,
+          scaleY: 1,
           whistle: true
         });
+      }
+      // "Happy New Year" muncul jarang (~tiap 10.8 detik, dengan peluang 45%)
+      if (tick % 9 === 0 && Math.random() < 0.45) {
+        launchHappyNewYearRocket();
       }
     }, 1200);
 
