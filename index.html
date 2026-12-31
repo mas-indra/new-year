@@ -495,24 +495,33 @@
         const sy = pt.y * scaleY * scale;
         const rx = sx * cos - sy * sin;
         const ry = sx * sin + sy * cos;
+        const tx = cx + rx;
+        const ty = cy + ry;
+
+        // Kecepatan awal serpihan saat meledak keluar dari pusat
+        const blastAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.45;
+        const blastSpeed = (isPhrase ? 3.8 : 4.6) + Math.random() * 3.4;
 
         particles.push({
-          mode: '2027',
+          mode: 'text',
           isPhrase,
           originX: cx,
           originY: cy,
-          x: cx + (Math.random() - 0.5) * 36,
-          y: cy + 85 * scale,
-          px: cx, py: cy + 85 * scale,
-          tx: cx + rx,
-          ty: cy + ry,
+          x: cx,
+          y: cy,
+          px: cx,
+          py: cy,
+          vx: Math.cos(blastAngle) * blastSpeed,
+          vy: Math.sin(blastAngle) * blastSpeed - 0.8,
+          tx,
+          ty,
           age: 0,
-          hold: isPhrase ? 95 + Math.floor(Math.random() * 30) : 42 + Math.floor(Math.random() * 18),
+          blastFrames: isPhrase ? 16 : 14,
+          settleFrames: isPhrase ? 30 : 24,
+          hold: isPhrase ? 92 + Math.floor(Math.random() * 28) : 44 + Math.floor(Math.random() * 18),
           dispersed: false,
-          vx: 0,
-          vy: 0,
           gravity: 0.06,
-          drag: 0.96,
+          drag: 0.94,
           decay: 0.018,
           alpha: 1,
           size: isPhrase ? Math.max(1.4, 2.0 * scale) : Math.max(1.5, 2.3 * scale),
@@ -667,24 +676,32 @@
           p.alpha -= p.decay;
         } else {
           p.age += 1;
-          const settleFrames = p.isPhrase ? 26 : 22;
-          if (p.age < settleFrames) {
-            const ease = p.isPhrase ? 0.16 : 0.18;
+
+          // 1. Meledak keluar dulu sebagai serpihan kembang api
+          if (p.age < p.blastFrames) {
+            p.vx *= 0.93;
+            p.vy = p.vy * 0.93 + 0.04;
+            p.x += p.vx;
+            p.y += p.vy;
+          }
+          // 2. Serpihan merapat membentuk tulisan
+          else if (p.age < p.blastFrames + p.settleFrames) {
+            const ease = p.isPhrase ? 0.14 : 0.17;
             p.x += (p.tx - p.x) * ease;
             p.y += (p.ty - p.y) * ease;
-          } else if (p.age < settleFrames + p.hold) {
-            const jitter = p.isPhrase ? 0.22 : 0.55;
+          }
+          // 3. Tahan sebentar agar tulisan terbaca
+          else if (p.age < p.blastFrames + p.settleFrames + p.hold) {
+            const jitter = p.isPhrase ? 0.22 : 0.52;
             p.x += (Math.random() - 0.5) * jitter;
             p.y += (Math.random() - 0.5) * jitter;
-          } else {
+          }
+          // 4. Pecah lagi & memudar seperti kembang api asli
+          else {
             if (!p.dispersed) {
               p.dispersed = true;
-              const cx = p.originX ?? p.tx;
-              const cy = p.originY ?? p.ty;
-              const angle = Math.atan2(p.y - cy, p.x - cx) + (Math.random() - 0.5) * 0.85;
-              const blastSpeed = p.isPhrase
-                ? 0.9 + Math.random() * 2.4
-                : 1.2 + Math.random() * 3.2;
+              const angle = Math.atan2(p.y - p.originY, p.x - p.originX) + (Math.random() - 0.5) * 0.85;
+              const blastSpeed = (p.isPhrase ? 0.9 : 1.2) + Math.random() * (p.isPhrase ? 2.4 : 3.2);
 
               p.vx = Math.cos(angle) * blastSpeed + (Math.random() - 0.5) * 0.7;
               p.vy = Math.sin(angle) * blastSpeed - (p.isPhrase ? 0.6 : 1.0);
@@ -740,7 +757,7 @@
     setInterval(() => {
       if (!autoEnabled) return;
       tick += 1;
-      const batch = 3 + Math.floor(Math.random() * 3);
+      const batch = 4 + Math.floor(Math.random() * 3);
       for (let i = 0; i < batch; i++) {
         launchRocket({
           targetX: Math.random() * W() * 0.88 + W() * 0.06,
@@ -774,7 +791,7 @@
           whistle: true
         });
       }
-    }, 2000);
+    }, 1200);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
