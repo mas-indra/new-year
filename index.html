@@ -308,7 +308,7 @@
     function playWhistleSound() {
       if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
-      const dur = 0.75 + Math.random() * 0.35;
+      const dur = 1.00 + Math.random() * 0.40;
 
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -544,8 +544,8 @@
         const r = rockets[i];
         const prevX = r.x;
         const prevY = r.y;
-        r.x += (r.tx - r.x) * 0.045;
-        r.y += (r.ty - r.y) * 0.055;
+        r.x += (r.tx - r.x) * 0.025;
+        r.y += (r.ty - r.y) * 0.035;
 
         ctx.strokeStyle = r.color;
         ctx.lineWidth = 2.5;
@@ -642,7 +642,7 @@
           whistle: true
         });
       }
-    }, 999);
+    }, 1200);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
