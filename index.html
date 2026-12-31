@@ -3,378 +3,457 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Selamat Tahun Baru 2027</title>
+  <meta name="theme-color" content="#070a14" />
+  <title>Ucapan Tahun Baru</title>
   <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #070a14;
+      color: #f1f3f4;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at 50% 22%, #000000 0%, #070a14 58%, #03050a 100%);
-      color: #f1f3f4;
-      font-family: system-ui, sans-serif;
+      padding: 28px 18px 100px;
       display: grid;
       place-items: center;
-      padding: 24px;
-      box-sizing: border-box;
-      overflow: hidden;
+      background: radial-gradient(circle at 50% 22%, #171829 0%, #070a14 58%, #03050a 100%);
     }
-    #skyCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-    #greetingCard {
-      max-width: 480px;
-      width: 100%;
-      text-align: center;
-      background: rgba(16, 20, 32, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.03);
-      border-radius: 20px;
-      padding: 32px 24px;
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #skyCanvas { z-index: 0; }
+    #fireworksCanvas { z-index: 3; }
+    .panel, #greetingCard {
       position: relative;
       z-index: 2;
-      backdrop-filter: blur(4px);
+      width: min(100%, 560px);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 22px;
+      background: rgba(16,20,32,.82);
+      box-shadow: 0 20px 70px rgba(0,0,0,.3);
+      backdrop-filter: blur(12px);
     }
-    .badge {
-      display: inline-block;
-      font-size: 12px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: #ffd740;
-      color: #141720;
-      font-weight: 700;
-      margin: 0 0 12px;
-    }
-    h1 { margin: 0 0 14px; font-size: 28px; }
-    .msg-line { margin: 0 0 10px; color: #dadce0; line-height: 1.55; font-size: 15px; }
-    .sign { margin: 14px 0 0; font-size: 18px; color: #ffd740; }
-
-    #audioNotice {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #ffd740;
-      color: #141720;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 16px;
+    .panel { padding: 28px; }
+    #greetingCard { padding: 34px 26px; text-align: center; }
+    h1 { margin: 8px 0 18px; font-size: clamp(26px, 6vw, 36px); }
+    h2 { margin: 0; }
+    .eyebrow {
+      margin: 0;
+      color: #ffd740;
       font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      z-index: 10000;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-      display: none;
-      white-space: nowrap;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
     }
-
-    #fireworksCanvas {
-      position: fixed;
-      inset: 0;
+    .messages { display: grid; gap: 12px; }
+    .msg-line { margin: 0; color: #e0e3eb; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sign { margin-top: 24px; color: #ffd740; font-size: 20px; }
+    .field { display: grid; gap: 7px; margin: 16px 0; }
+    label { color: #e7e9ef; font-size: 14px; font-weight: 650; }
+    input, textarea, select {
       width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 9998;
+      border: 1px solid #444b60;
+      border-radius: 11px;
+      padding: 12px 13px;
+      background: #101421;
+      color: #f1f3f4;
+      font: inherit;
     }
-    .controls {
+    textarea { min-height: 112px; resize: vertical; }
+    .hint { margin: 0; color: #aeb5c5; font-size: 12px; line-height: 1.45; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    button, .button {
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 19px;
+      background: #ffd740;
+      color: #141720;
+      font: inherit;
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.secondary, .button.secondary { background: #30374a; color: #f1f3f4; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 3px solid #80d8ff;
+      outline-offset: 3px;
+    }
+    #shareResult { margin-top: 18px; }
+    #shareUrl { overflow-wrap: anywhere; color: #a9d8ff; }
+    #viewerActions {
       position: fixed;
-      bottom: 24px;
+      z-index: 4;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      justify-content: center;
       align-items: center;
-      z-index: 9999;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      width: calc(100% - 24px);
     }
-    .ctrl-btn {
-      height: 54px;
-      padding: 0 24px;
-      border-radius: 999px;
-      border: none;
-      background: #e8eaed;
-      color: #141720;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+    #audioNotice {
+      position: fixed;
+      z-index: 5;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 24px);
       white-space: nowrap;
-      transition: transform 0.1s ease;
     }
-    .ctrl-btn:active {
-      transform: scale(0.95);
-    }
-    #autoBtn, #soundBtn {
-      display: none !important;
+    #audioPlayer { display: none; }
+    [hidden] { display: none !important; }
+    @media (max-width: 520px) {
+      .panel { padding: 22px 18px; }
+      .row { grid-template-columns: 1fr; gap: 0; }
+      #greetingCard { padding: 30px 20px; }
     }
   </style>
 </head>
 <body>
-  <canvas id="skyCanvas"></canvas>
-  <button id="audioNotice" type="button">Ketuk layar untuk aktifkan suara &amp; musik 🔊</button>
+  <canvas id="skyCanvas" aria-hidden="true"></canvas>
+  <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+  <button id="audioNotice" type="button" hidden>Ketuk untuk memulai musik 🔊</button>
+  <audio id="audioPlayer" loop preload="none"></audio>
 
-  <main id="greetingCard">
-    <p class="badge">Happy New Year 2027</p>
-    <h1 id="recipientTitle">Selamat Tahun Baru!</h1>
-    <div id="customMessages">
-      <p class="msg-line">"Tahun ini menghadirkan kesehatan yang terjaga, hati yang lapang, keberkahan dan kejutan-kejutan baik di setiap langkah kita."</p>
-      <p class="msg-line">"Yang sedang lelah diberi pulih, yang sedang sakit diberi kesembuhan, yang sedang mencari jalan diberi petunjuk, dan yang sedang gelap diberi terang."</p>
-      <p class="msg-line">"Lingkungan kita dipenuhi kehangatan, dan relasi di sekitar kita dijauhkan dari prasangka serta saling menguatkan."</p>
-      <p class="msg-line">"------ Aamiin ------"</p>
-    </div>
-    <h2 id="senderName" class="sign">Maz</h2>
+  <main id="builder" class="panel" hidden>
+    <p class="eyebrow">Peracik ucapan</p>
+    <h1>Buat ucapan Tahun Baru</h1>
+    <form id="greetingForm">
+      <div class="row">
+        <div class="field">
+          <label for="recipientInput">Nama penerima</label>
+          <input id="recipientInput" maxlength="80" placeholder="Contoh: Rina" />
+        </div>
+        <div class="field">
+          <label for="senderInput">Nama pengirim</label>
+          <input id="senderInput" maxlength="80" placeholder="Contoh: Indra" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="yearInput">Tahun</label>
+          <input id="yearInput" type="number" min="2020" max="2099" required />
+        </div>
+        <div class="field">
+          <label for="fireworksInput">Kembang api</label>
+          <select id="fireworksInput">
+            <option value="bright">Meriah</option>
+            <option value="normal">Sedang</option>
+            <option value="light">Sedikit</option>
+            <option value="off">Tanpa kembang api</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="messageInput">Kata-kata ucapan</label>
+        <textarea id="messageInput" maxlength="1800" placeholder="Tulis ucapanmu. Pisahkan paragraf dengan baris baru."></textarea>
+        <p class="hint">Setiap paragraf akan ditampilkan sebagai bagian terpisah.</p>
+      </div>
+      <div class="field">
+        <label for="musicInput">Musik</label>
+        <select id="musicInput">
+          <option value="synth">Instrumental bawaan</option>
+          <option value="none">Tanpa musik</option>
+          <option value="url">Pakai tautan audio sendiri</option>
+        </select>
+      </div>
+      <div class="field" id="musicUrlField" hidden>
+        <label for="musicUrlInput">URL file audio</label>
+        <input id="musicUrlInput" type="url" placeholder="https://contoh.com/lagu.mp3" />
+        <p class="hint">Gunakan tautan HTTPS langsung ke file audio (MP3, OGG, atau format yang didukung browser). Musik mulai setelah penerima mengetuk tombol.</p>
+      </div>
+      <div class="actions">
+        <button type="submit">Buat tautan khusus</button>
+        <a class="button secondary" href="./">Kembali</a>
+      </div>
+    </form>
+    <section id="shareResult" aria-live="polite" hidden>
+      <p class="eyebrow">Tautan siap dibagikan</p>
+      <p id="shareUrl"></p>
+      <div class="actions">
+        <button id="copyLinkButton" type="button">Salin tautan</button>
+        <a id="previewLink" class="button secondary" target="_blank" rel="noopener">Lihat hasil</a>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
   </main>
 
-  <canvas id="fireworksCanvas"></canvas>
+  <main id="greetingCard" hidden>
+    <p id="yearBadge" class="eyebrow"></p>
+    <h1 id="recipientTitle">Selamat Tahun Baru!</h1>
+    <div id="customMessages" class="messages"></div>
+    <h2 id="senderName" class="sign"></h2>
+  </main>
 
-  <div class="controls">
-    <button id="fireworkBtn" class="ctrl-btn" type="button">Tap ☀️ Tap</button>
-    <button id="autoBtn" class="ctrl-btn icon" type="button" title="Toggle Auto">⏸️</button>
-    <button id="soundBtn" class="ctrl-btn icon" type="button" title="Toggle Sound &amp; Music">🔊</button>
-  </div>
+  <nav id="viewerActions" hidden aria-label="Kontrol ucapan">
+    <button id="fireworkButton" type="button">Luncurkan kembang api 🎆</button>
+    <a id="createLink" class="button secondary" href="?create=1">Buat ucapan sendiri</a>
+  </nav>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const to = params.get('to');
-    const msg = params.get('msg');
-    if (to) document.getElementById('recipientTitle').textContent = `Selamat Tahun Baru, ${to}!`;
-    if (msg) {
-      document.getElementById('customMessages').innerHTML = `<p class="msg-line">${msg}</p>`;
-    }
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const isBuilder = params.get('create') === '1';
+      const builder = document.getElementById('builder');
+      const greetingCard = document.getElementById('greetingCard');
+      const viewerActions = document.getElementById('viewerActions');
+      const year = params.get('year') || String(new Date().getFullYear() + 1);
+      const defaultMessages = [
+        'Tahun ini menghadirkan kesehatan yang terjaga, hati yang lapang, keberkahan dan kejutan-kejutan baik di setiap langkah kita.',
+        'Yang sedang lelah diberi pulih, yang sedang sakit diberi kesembuhan, yang sedang mencari jalan diberi petunjuk, dan yang sedang gelap diberi terang.',
+        'Semoga lingkungan kita dipenuhi kehangatan dan relasi yang saling menguatkan.',
+        '------ Aamiin ------'
+      ];
 
-    const skyCanvas = document.getElementById('skyCanvas');
-    const skyCtx = skyCanvas.getContext('2d');
-    const canvas = document.getElementById('fireworksCanvas');
-    const ctx = canvas.getContext('2d');
-    const audioNotice = document.getElementById('audioNotice');
-    const fireworkBtn = document.getElementById('fireworkBtn');
-    const autoBtn = document.getElementById('autoBtn');
-    const soundBtn = document.getElementById('soundBtn');
+      if (isBuilder) {
+        builder.hidden = false;
+        const recipientInput = document.getElementById('recipientInput');
+        const senderInput = document.getElementById('senderInput');
+        const yearInput = document.getElementById('yearInput');
+        const messageInput = document.getElementById('messageInput');
+        const fireworksInput = document.getElementById('fireworksInput');
+        const musicInput = document.getElementById('musicInput');
+        const musicUrlField = document.getElementById('musicUrlField');
+        const musicUrlInput = document.getElementById('musicUrlInput');
+        const shareResult = document.getElementById('shareResult');
+        const shareUrl = document.getElementById('shareUrl');
+        const previewLink = document.getElementById('previewLink');
+        const copyStatus = document.getElementById('copyStatus');
 
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = () => canvas.width / dpr;
-    const H = () => canvas.height / dpr;
-
-    let stars = [];
-    let clouds = [];
-
-    function initSky() {
-      const w = W();
-      const h = H();
-      const starCount = Math.min(220, Math.max(80, Math.floor((w * h) / 6500)));
-      stars = Array.from({ length: starCount }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h * 0.85,
-        r: Math.random() * 1.45 + 0.35,
-        baseAlpha: Math.random() * 0.65 + 0.25,
-        speed: Math.random() * 0.025 + 0.008,
-        phase: Math.random() * Math.PI * 2
-      }));
-
-      clouds = Array.from({ length: 5 }, (_, i) => ({
-        x: (w / 4) * i + Math.random() * 160,
-        y: h * (0.14 + Math.random() * 0.42),
-        rx: Math.random() * 180 + 140,
-        ry: Math.random() * 48 + 28,
-        alpha: Math.random() * 0.08 + 0.05,
-        vx: Math.random() * 0.14 + 0.06
-      }));
-    }
-
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const pw = Math.floor(window.innerWidth * dpr);
-      const ph = Math.floor(window.innerHeight * dpr);
-
-      skyCanvas.width = pw;
-      skyCanvas.height = ph;
-      skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      canvas.width = pw;
-      canvas.height = ph;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      initSky();
-    };
-    window.addEventListener('resize', resize);
-    resize();
-
-    function drawSky(now) {
-      const w = W();
-      const h = H();
-      skyCtx.clearRect(0, 0, w, h);
-
-      for (const s of stars) {
-        const twinkle = 0.5 + 0.5 * Math.sin(now * 0.001 * (s.speed * 45) + s.phase);
-        const alpha = s.baseAlpha * (0.45 + 0.55 * twinkle);
-        skyCtx.fillStyle = `rgba(245, 248, 255, ${alpha.toFixed(3)})`;
-        skyCtx.beginPath();
-        skyCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        skyCtx.fill();
-      }
-
-      for (const c of clouds) {
-        c.x += c.vx;
-        if (c.x - c.rx > w) c.x = -c.rx;
-
-        skyCtx.save();
-        skyCtx.translate(c.x, c.y);
-        skyCtx.scale(1, c.ry / c.rx);
-        const grad = skyCtx.createRadialGradient(0, 0, c.rx * 0.08, 0, 0, c.rx);
-        grad.addColorStop(0, `rgba(235, 244, 255, ${Math.min(0.45, c.alpha * 2.2).toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(155, 190, 245, ${(c.alpha * 0.9).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(20, 30, 55, 0)');
-        skyCtx.fillStyle = grad;
-        skyCtx.beginPath();
-        skyCtx.arc(0, 0, c.rx, 0, Math.PI * 2);
-        skyCtx.fill();
-        skyCtx.restore();
-      }
-    }
-
-    const COLORS = ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#e040fb', '#ff9100', '#ffffff'];
-    const rockets = [];
-    const particles = [];
-    let autoEnabled = true;
-    let soundEnabled = true;
-    let audioCtx = null;
-    let musicMasterGain = null;
-    let bgmTimer = null;
-    let bgmStep = 0;
-
-    const CHORDS = [
-      [261.63, 329.63, 392.00, 493.88],
-      [220.00, 261.63, 329.63, 392.00],
-      [174.61, 220.00, 261.63, 349.23],
-      [196.00, 246.94, 293.66, 392.00],
-    ];
-
-    function ensureAudioCtx() {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-        musicMasterGain = audioCtx.createGain();
-        musicMasterGain.gain.value = 0.14;
-        musicMasterGain.connect(audioCtx.destination);
-      }
-      return audioCtx;
-    }
-
-    function playBgmStep() {
-      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
-      const now = audioCtx.currentTime;
-      const chord = CHORDS[Math.floor(bgmStep / 4) % CHORDS.length];
-
-      if (bgmStep % 4 === 0) {
-        chord.forEach((freq) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now);
-
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.09, now + 0.35);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.35);
-
-          osc.connect(gain).connect(musicMasterGain);
-          osc.start(now);
-          osc.stop(now + 2.4);
+        yearInput.value = year;
+        recipientInput.value = params.get('to') || '';
+        senderInput.value = params.get('from') || '';
+        messageInput.value = params.get('msg') || defaultMessages.join('\n\n');
+        fireworksInput.value = ['bright', 'normal', 'light', 'off'].includes(params.get('fx')) ? params.get('fx') : 'normal';
+        musicInput.value = params.get('music') === 'none' ? 'none' : params.get('music') ? 'url' : 'synth';
+        musicUrlInput.value = params.get('music') && params.get('music') !== 'none' && params.get('music') !== 'synth' ? params.get('music') : '';
+        musicUrlField.hidden = musicInput.value !== 'url';
+        musicInput.addEventListener('change', () => {
+          musicUrlField.hidden = musicInput.value !== 'url';
         });
+
+        document.getElementById('greetingForm').addEventListener('submit', (event) => {
+          event.preventDefault();
+          const selectedYear = Number(yearInput.value);
+          if (!Number.isInteger(selectedYear) || selectedYear < 2020 || selectedYear > 2099) {
+            yearInput.setCustomValidity('Masukkan tahun antara 2020 dan 2099.');
+            yearInput.reportValidity();
+            return;
+          }
+          yearInput.setCustomValidity('');
+
+          let customMusic = '';
+          if (musicInput.value === 'url') {
+            try {
+              const audioUrl = new URL(musicUrlInput.value);
+              if (audioUrl.protocol !== 'https:') throw new Error('Unsupported protocol');
+              customMusic = audioUrl.href;
+            } catch {
+              musicUrlInput.setCustomValidity('Masukkan URL audio HTTPS yang valid.');
+              musicUrlInput.reportValidity();
+              return;
+            }
+          }
+          musicUrlInput.setCustomValidity('');
+
+          const shareParams = new URLSearchParams();
+          const recipient = recipientInput.value.trim();
+          const sender = senderInput.value.trim();
+          const message = messageInput.value.trim();
+          if (recipient) shareParams.set('to', recipient);
+          if (sender) shareParams.set('from', sender);
+          if (message) shareParams.set('msg', message);
+          shareParams.set('year', String(selectedYear));
+          shareParams.set('fx', fireworksInput.value);
+          shareParams.set('music', musicInput.value === 'url' ? customMusic : musicInput.value);
+
+          const url = new URL(window.location.href);
+          url.search = shareParams.toString();
+          shareUrl.textContent = url.href;
+          previewLink.href = url.href;
+          shareResult.hidden = false;
+          copyStatus.textContent = '';
+        });
+
+        document.getElementById('copyLinkButton').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(shareUrl.textContent);
+            copyStatus.textContent = 'Tautan berhasil disalin.';
+          } catch {
+            copyStatus.textContent = 'Gagal menyalin otomatis. Pilih dan salin tautan di atas.';
+          }
+        });
+        return;
       }
 
-      const noteFreq = chord[bgmStep % chord.length] * (bgmStep % 2 === 0 ? 1 : 2);
-      const bell = audioCtx.createOscillator();
-      const bellGain = audioCtx.createGain();
-      bell.type = 'triangle';
-      bell.frequency.setValueAtTime(noteFreq, now);
+      greetingCard.hidden = false;
+      viewerActions.hidden = false;
+      const recipient = params.get('to');
+      const sender = params.get('from');
+      const customMessages = params.has('msg') ? params.get('msg') : defaultMessages.join('\n\n');
+      document.title = `Selamat Tahun Baru ${year}${recipient ? `, ${recipient}` : ''}!`;
+      document.getElementById('yearBadge').textContent = `Happy New Year ${year}`;
+      document.getElementById('recipientTitle').textContent = recipient ? `Selamat Tahun Baru, ${recipient}!` : 'Selamat Tahun Baru!';
+      document.getElementById('senderName').textContent = sender || 'Dengan hangat';
+      const messageContainer = document.getElementById('customMessages');
+      (customMessages || '').split(/\n\s*\n/).filter(Boolean).forEach((message) => {
+        const paragraph = document.createElement('p');
+        paragraph.className = 'msg-line';
+        paragraph.textContent = message;
+        messageContainer.appendChild(paragraph);
+      });
 
-      bellGain.gain.setValueAtTime(0.0001, now);
-      bellGain.gain.linearRampToValueAtTime(0.06, now + 0.03);
-      bellGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      const fireworksCanvas = document.getElementById('fireworksCanvas');
+      const fireworkContext = fireworksCanvas.getContext('2d');
+      const skyCanvas = document.getElementById('skyCanvas');
+      const skyContext = skyCanvas.getContext('2d');
+      const audioNotice = document.getElementById('audioNotice');
+      const audioPlayer = document.getElementById('audioPlayer');
+      const fireworkButton = document.getElementById('fireworkButton');
+      const fireworkMode = ['bright', 'normal', 'light', 'off'].includes(params.get('fx')) ? params.get('fx') : 'normal';
+      const musicMode = params.get('music') || 'synth';
+      const particles = [];
+      let dpr = 1;
+      let audioContext;
+      let musicTimer;
+      let musicStep = 0;
+      const chords = [
+        [261.63, 329.63, 392, 493.88],
+        [220, 261.63, 329.63, 392],
+        [174.61, 220, 261.63, 349.23],
+        [196, 246.94, 293.66, 392]
+      ];
+      const palette = ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#e040fb', '#ff9100', '#ffffff'];
 
-      bell.connect(bellGain).connect(musicMasterGain);
-      bell.start(now);
-      bell.stop(now + 0.58);
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        for (const canvas of [fireworksCanvas, skyCanvas]) {
+          canvas.width = Math.floor(window.innerWidth * dpr);
+          canvas.height = Math.floor(window.innerHeight * dpr);
+          canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+      window.addEventListener('resize', resize);
+      resize();
 
-      bgmStep += 1;
-    }
+      function launchFirework(x = Math.random() * window.innerWidth, y = Math.random() * window.innerHeight * .55 + 40) {
+        const count = fireworkMode === 'bright' ? 100 : fireworkMode === 'light' ? 28 : 60;
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        for (let i = 0; i < count; i += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 4.5 + 1;
+          particles.push({
+            x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: 45 + Math.random() * 35, maxLife: 80, color,
+            size: Math.random() * 2.4 + 1
+          });
+        }
+      }
 
-    function startBackgroundMusic() {
-      if (bgmTimer) return;
-      bgmTimer = setInterval(playBgmStep, 560);
-    }
+      function animate(now) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        skyContext.clearRect(0, 0, width, height);
+        for (let i = 0; i < 100; i += 1) {
+          const x = (i * 197.3) % width;
+          const y = (i * 113.7) % (height * .85);
+          skyContext.fillStyle = `rgba(245,248,255,${.18 + .45 * (0.5 + .5 * Math.sin(now * .001 + i))})`;
+          skyContext.fillRect(x, y, 1.4, 1.4);
+        }
+        fireworkContext.clearRect(0, 0, width, height);
+        for (let i = particles.length - 1; i >= 0; i -= 1) {
+          const particle = particles[i];
+          particle.x += particle.vx;
+          particle.y += particle.vy;
+          particle.vy += .045;
+          particle.vx *= .99;
+          particle.life -= 1;
+          if (particle.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fireworkContext.globalAlpha = particle.life / particle.maxLife;
+          fireworkContext.fillStyle = particle.color;
+          fireworkContext.beginPath();
+          fireworkContext.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+          fireworkContext.fill();
+        }
+        fireworkContext.globalAlpha = 1;
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
 
-    // --- FITUR BARU 1: SUARA SIULAN ROKET MELUNCUR ---
-    function playWhistleSound() {
-      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
-      const now = audioCtx.currentTime;
-      const dur = 0.75 + Math.random() * 0.35;
+      function getAudioContext() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) throw new Error('Browser tidak mendukung Web Audio.');
+        if (!audioContext) audioContext = new AudioContextClass();
+        return audioContext;
+      }
 
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      function playSynthStep() {
+        if (!audioContext || audioContext.state !== 'running') return;
+        const chord = chords[Math.floor(musicStep / 4) % chords.length];
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = chord[musicStep % chord.length] * (musicStep % 2 ? 2 : 1);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.linearRampToValueAtTime(.08, now + .03);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + .5);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + .52);
+        musicStep += 1;
+      }
 
-      // Gelombang sinus melengking naik
-      osc.type = 'sine';
-      const startFreq = 750 + Math.random() * 350;
-      const endFreq = 2100 + Math.random() * 750;
-      osc.frequency.setValueAtTime(startFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+      async function enableSound() {
+        try {
+          if (musicMode === 'none') return;
+          if (musicMode === 'synth') {
+            const context = getAudioContext();
+            await context.resume();
+            if (!musicTimer) {
+              playSynthStep();
+              musicTimer = window.setInterval(playSynthStep, 560);
+            }
+          } else {
+            const musicUrl = new URL(musicMode);
+            if (musicUrl.protocol !== 'https:') throw new Error('Invalid audio URL');
+            audioPlayer.src = musicUrl.href;
+            await audioPlayer.play();
+          }
+          audioNotice.hidden = true;
+        } catch {
+          audioNotice.textContent = 'Musik tidak dapat diputar. Ketuk untuk mencoba lagi.';
+          audioNotice.hidden = false;
+        }
+      }
 
-      // Vibrato halus agar siulan terdengar alami
-      const lfo = audioCtx.createOscillator();
-      const lfoGain = audioCtx.createGain();
-      lfo.frequency.value = 16;
-      lfoGain.gain.value = 28;
-      lfo.connect(lfoGain).connect(osc.frequency);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.042, now + 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(now);
-      lfo.start(now);
-      osc.stop(now + dur + 0.02);
-      lfo.stop(now + dur + 0.02);
-    }
-
-    // --- FITUR BARU 2: SUARA TEROMPET TAHUN BARU MERIAH (PARTY HORN) ---
-    function playPartyHorn(baseFreq = 440, duration = 0.55, delay = 0) {
-      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
-      const start = audioCtx.currentTime + delay;
-
-      // Dua osilator sawtooth sedikit berbeda nada untuk efek terompet kertas yang tebal & ceria
-      const osc1 = audioCtx.createOscillator();
-      const osc2 = audioCtx.createOscillator();
-      osc1.type = 'sawtooth';
-      osc2.type = 'sawtooth';
-
-      osc1.frequency.setValueAtTime(baseFreq * 0.9, start);
-      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, start + 0.07);
-      osc1.frequency.setValueAtTime(baseFreq, start + 0.12);
-      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 0.95, start + duration);
-
-      osc2.frequency.setValueAtTime(baseFreq * 0.905, start);
-      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 1.036, start + 0.07);
-      osc2.frequency.setValueAtTime(baseFreq * 1.007, start + 0.12);
-      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 0.956, start + duration);
-
-      // Vibrato getaran lidah terompet
-      const vibrato = audioCtx.createOscillator();
-      const vibGain = audioCtx.createGain();
-      vibrato.frequency.value = 34;
-      vibGain.gain.value = 14;
-      vibrato.connect(vibGain);
-      vibGain.connect(osc1.frequency);
-      vibGain.connect(osc2.frequency);
-
-      // Filter agar bunyinya cempreng khas terompet pesta tapi tidak menyakitkan telinga
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(baseFreq * 2.4, start);
-      filter.Q.value = 2.2;
-
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.11, start
+      if (musicMode !== 'none') {
+        audioNotice.hidden = false;
+        audioNotice.addEventListener('click', enableSound);
+      }
+      fireworkButton.addEventListener('click', (event) => {
+        if (fireworkMode === 'off') return;
+        launchFirework(event.clientX || window.innerWidth / 2, event.clientY || window.innerHeight / 2);
+      });
+      if (fireworkMode === 'off') {
+        fireworkButton.hidden = true;
+      } else {
+        const interval = fireworkMode === 'bright' ? 1500 : fireworkMode === 'light' ? 5500 : 3000;
+        window.setInterval(() => launchFirework(), interval);
+      }
+      document.getElementById('createLink').href = `${window.location.pathname}?create=1`;
+    })();
+  </script>
+</body>
+</html>
