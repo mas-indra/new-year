@@ -246,6 +246,10 @@
     const COLORS = ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#e040fb', '#ff9100', '#ffffff'];
     const rockets = [];
     const particles = [];
+    let lastPhraseTime = 0;
+    let lastPhrasePos = { x: -9999, y: -9999 };
+    let last2027Time = 0;
+    let last2027Pos = { x: -9999, y: -9999 };
     let autoEnabled = true;
     let soundEnabled = true;
     let audioCtx = null;
@@ -476,10 +480,17 @@
       const cos = Math.cos(tiltRad);
       const sin = Math.sin(tiltRad);
 
+      if (isPhrase) {
+        lastPhraseTime = performance.now();
+        lastPhrasePos = { x: cx, y: cy };
+      } else {
+        last2027Time = performance.now();
+        last2027Pos = { x: cx, y: cy };
+      }
+
       playPopSound(isPhrase ? 0.24 : 0.20, 1.05 - scale * 0.15);
 
       for (const pt of pts) {
-        // Efek perspektif: kemiringan (tilt), foreshortening vertikal (scaleY), dan skew
         const sx = (pt.x + pt.y * skewX) * scale;
         const sy = pt.y * scaleY * scale;
         const rx = sx * cos - sy * sin;
@@ -487,15 +498,16 @@
 
         particles.push({
           mode: '2027',
+          isPhrase,
           x: cx + (Math.random() - 0.5) * 36,
           y: cy + 85 * scale,
           px: cx, py: cy + 85 * scale,
           tx: cx + rx,
           ty: cy + ry,
           age: 0,
-          hold: isPhrase ? 58 + Math.floor(Math.random() * 20) : 42 + Math.floor(Math.random() * 18),
+          hold: isPhrase ? 95 + Math.floor(Math.random() * 30) : 42 + Math.floor(Math.random() * 18),
           alpha: 1,
-          size: isPhrase ? Math.max(1.3, 1.85 * scale) : Math.max(1.5, 2.3 * scale),
+          size: isPhrase ? Math.max(1.4, 2.0 * scale) : Math.max(1.5, 2.3 * scale),
           color: Math.random() < 0.7 ? colorA : colorB
         });
       }
@@ -521,17 +533,29 @@
         text: opts.text || '2027',
         scale: opts.scale || 1,
         tilt: opts.tilt || 0,
-        skewX: opts.skewX ?? (Math.random() - 0.5) * 0.36,
-        scaleY: opts.scaleY ?? (0.76 + Math.random() * 0.34)
+        skewX: opts.skewX ?? (Math.random() - 0.5) * 0.32,
+        scaleY: opts.scaleY ?? (0.80 + Math.random() * 0.26)
       });
     }
 
-    function launchHappyNewYearRocket() {
-      const sideBias = Math.random();
-      const targetX = sideBias < 0.5
-        ? W() * (0.18 + Math.random() * 0.22)
-        : W() * (0.60 + Math.random() * 0.22);
-      const targetY = H() * (0.12 + Math.random() * 0.22);
+    function launchHappyNewYearRocket(force = false) {
+      const now = performance.now();
+      if (!force && now - lastPhraseTime < 3600) return false;
+
+      let targetX = W() * (0.18 + Math.random() * 0.64);
+      let targetY = H() * (0.12 + Math.random() * 0.20);
+
+      if (Math.hypot(targetX - lastPhrasePos.x, targetY - lastPhrasePos.y) < 240) {
+        targetX = lastPhrasePos.x < W() * 0.5
+          ? W() * (0.62 + Math.random() * 0.20)
+          : W() * (0.18 + Math.random() * 0.20);
+      }
+
+      if (now - last2027Time < 4200 && Math.hypot(targetX - last2027Pos.x, targetY - last2027Pos.y) < 240) {
+        targetX = last2027Pos.x < W() * 0.5
+          ? W() * (0.66 + Math.random() * 0.18)
+          : W() * (0.16 + Math.random() * 0.18);
+      }
 
       launchRocket({
         startX: targetX + (Math.random() - 0.5) * 120,
@@ -539,12 +563,13 @@
         targetY,
         type: 'text',
         text: 'Happy New Year',
-        scale: 0.75 + Math.random() * 0.42,
-        tilt: (Math.random() - 0.5) * 0.42,
-        skewX: (Math.random() - 0.5) * 0.45,
-        scaleY: 0.72 + Math.random() * 0.38,
+        scale: 0.78 + Math.random() * 0.32,
+        tilt: (Math.random() - 0.5) * 0.28,
+        skewX: (Math.random() - 0.5) * 0.32,
+        scaleY: 0.80 + Math.random() * 0.26,
         whistle: true
       });
+      return true;
     }
 
     function trigger2027Salvo() {
@@ -571,8 +596,8 @@
       });
 
       setTimeout(() => {
-        launchHappyNewYearRocket();
-      }, 460);
+        launchHappyNewYearRocket(true);
+      }, 1550);
 
       for (let i = 0; i < 12; i++) {
         setTimeout(() => {
@@ -634,15 +659,17 @@
           p.alpha -= p.decay;
         } else {
           p.age += 1;
-          if (p.age < 22) {
-            p.x += (p.tx - p.x) * 0.18;
-            p.y += (p.ty - p.y) * 0.18;
-          } else if (p.age < 22 + p.hold) {
-            p.x += (Math.random() - 0.5) * 0.7;
-            p.y += (Math.random() - 0.5) * 0.7;
+          const settleFrames = p.isPhrase ? 26 : 22;
+          if (p.age < settleFrames) {
+            p.x += (p.tx - p.x) * (p.isPhrase ? 0.16 : 0.18);
+            p.y += (p.ty - p.y) * (p.isPhrase ? 0.16 : 0.18);
+          } else if (p.age < settleFrames + p.hold) {
+            const jitter = p.isPhrase ? 0.25 : 0.7;
+            p.x += (Math.random() - 0.5) * jitter;
+            p.y += (Math.random() - 0.5) * jitter;
           } else {
-            p.y += 0.65;
-            p.alpha -= 0.025;
+            p.y += p.isPhrase ? 0.35 : 0.65;
+            p.alpha -= p.isPhrase ? 0.012 : 0.025;
           }
         }
 
@@ -692,10 +719,22 @@
           scale: 0.7 + Math.random() * 0.75
         });
       }
-      if (tick % 2 === 0) {
+
+      const launchedPhrase = (tick % 5 === 0 && Math.random() < 0.75)
+        ? launchHappyNewYearRocket()
+        : false;
+
+      if (tick % 2 === 0 && !launchedPhrase) {
+        const now = performance.now();
+        const biasRight = lastPhrasePos.x < W() * 0.5;
+        let tx = Math.random() * W() * 0.7 + W() * 0.15;
+        if (now - lastPhraseTime < 4500) {
+          tx = biasRight ? W() * (0.62 + Math.random() * 0.24) : W() * (0.14 + Math.random() * 0.24);
+        }
+
         launchRocket({
-          targetX: Math.random() * W() * 0.7 + W() * 0.15,
-          targetY: Math.random() * H() * 0.34 + H() * 0.14,
+          targetX: tx,
+          targetY: Math.random() * H() * 0.32 + H() * 0.14,
           type: 'text',
           text: '2027',
           scale: 0.6 + Math.random() * 0.52,
@@ -704,10 +743,6 @@
           scaleY: 1,
           whistle: true
         });
-      }
-      // "Happy New Year" muncul jarang (~tiap 10.8 detik, dengan peluang 45%)
-      if (tick % 4 === 0 && Math.random() < 0.70) {
-        launchHappyNewYearRocket();
       }
     }, 1200);
 
