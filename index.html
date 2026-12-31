@@ -133,7 +133,7 @@
       <p class="msg-line">"Lingkungan kita dipenuhi kehangatan, dan relasi di sekitar kita dijauhkan dari prasangka serta saling menguatkan."</p>
       <p class="msg-line">"------ Aamiin ------"</p>
     </div>
-    <h2 id="senderName" class="sign">Mas-Ind</h2>
+    <h2 id="senderName" class="sign">Maz</h2>
   </main>
 
   <canvas id="fireworksCanvas"></canvas>
@@ -499,6 +499,8 @@
         particles.push({
           mode: '2027',
           isPhrase,
+          originX: cx,
+          originY: cy,
           x: cx + (Math.random() - 0.5) * 36,
           y: cy + 85 * scale,
           px: cx, py: cy + 85 * scale,
@@ -506,6 +508,12 @@
           ty: cy + ry,
           age: 0,
           hold: isPhrase ? 95 + Math.floor(Math.random() * 30) : 42 + Math.floor(Math.random() * 18),
+          dispersed: false,
+          vx: 0,
+          vy: 0,
+          gravity: 0.06,
+          drag: 0.96,
+          decay: 0.018,
           alpha: 1,
           size: isPhrase ? Math.max(1.4, 2.0 * scale) : Math.max(1.5, 2.3 * scale),
           color: Math.random() < 0.7 ? colorA : colorB
@@ -661,15 +669,37 @@
           p.age += 1;
           const settleFrames = p.isPhrase ? 26 : 22;
           if (p.age < settleFrames) {
-            p.x += (p.tx - p.x) * (p.isPhrase ? 0.16 : 0.18);
-            p.y += (p.ty - p.y) * (p.isPhrase ? 0.16 : 0.18);
+            const ease = p.isPhrase ? 0.16 : 0.18;
+            p.x += (p.tx - p.x) * ease;
+            p.y += (p.ty - p.y) * ease;
           } else if (p.age < settleFrames + p.hold) {
-            const jitter = p.isPhrase ? 0.25 : 0.7;
+            const jitter = p.isPhrase ? 0.22 : 0.55;
             p.x += (Math.random() - 0.5) * jitter;
             p.y += (Math.random() - 0.5) * jitter;
           } else {
-            p.y += p.isPhrase ? 0.35 : 0.65;
-            p.alpha -= p.isPhrase ? 0.012 : 0.025;
+            if (!p.dispersed) {
+              p.dispersed = true;
+              const cx = p.originX ?? p.tx;
+              const cy = p.originY ?? p.ty;
+              const angle = Math.atan2(p.y - cy, p.x - cx) + (Math.random() - 0.5) * 0.85;
+              const blastSpeed = p.isPhrase
+                ? 0.9 + Math.random() * 2.4
+                : 1.2 + Math.random() * 3.2;
+
+              p.vx = Math.cos(angle) * blastSpeed + (Math.random() - 0.5) * 0.7;
+              p.vy = Math.sin(angle) * blastSpeed - (p.isPhrase ? 0.6 : 1.0);
+              p.gravity = p.isPhrase ? 0.055 : 0.075;
+              p.drag = 0.955;
+              p.decay = p.isPhrase ? 0.015 : 0.021;
+            }
+
+            p.vx *= p.drag;
+            p.vy = p.vy * p.drag + p.gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+
+            const flicker = Math.random() < 0.15 ? 1.8 : 1;
+            p.alpha -= p.decay * flicker;
           }
         }
 
@@ -744,7 +774,7 @@
           whistle: true
         });
       }
-    }, 1800);
+    }, 2000);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
