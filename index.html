@@ -305,7 +305,6 @@
       bgmTimer = setInterval(playBgmStep, 560);
     }
 
-    // --- FITUR BARU 1: SUARA SIULAN ROKET MELUNCUR ---
     function playWhistleSound() {
       if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
@@ -314,14 +313,12 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
 
-      // Gelombang sinus melengking naik
       osc.type = 'sine';
       const startFreq = 750 + Math.random() * 350;
       const endFreq = 2100 + Math.random() * 750;
       osc.frequency.setValueAtTime(startFreq, now);
       osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
 
-      // Vibrato halus agar siulan terdengar alami
       const lfo = audioCtx.createOscillator();
       const lfoGain = audioCtx.createGain();
       lfo.frequency.value = 16;
@@ -339,71 +336,6 @@
       lfo.stop(now + dur + 0.02);
     }
 
-    // --- FITUR BARU 2: SUARA TEROMPET TAHUN BARU MERIAH (PARTY HORN) ---
-    function playPartyHorn(baseFreq = 440, duration = 0.55, delay = 0) {
-      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
-      const start = audioCtx.currentTime + delay;
-
-      // Dua osilator sawtooth sedikit berbeda nada untuk efek terompet kertas yang tebal & ceria
-      const osc1 = audioCtx.createOscillator();
-      const osc2 = audioCtx.createOscillator();
-      osc1.type = 'sawtooth';
-      osc2.type = 'sawtooth';
-
-      osc1.frequency.setValueAtTime(baseFreq * 0.9, start);
-      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, start + 0.07);
-      osc1.frequency.setValueAtTime(baseFreq, start + 0.12);
-      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 0.95, start + duration);
-
-      osc2.frequency.setValueAtTime(baseFreq * 0.905, start);
-      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 1.036, start + 0.07);
-      osc2.frequency.setValueAtTime(baseFreq * 1.007, start + 0.12);
-      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 0.956, start + duration);
-
-      // Vibrato getaran lidah terompet
-      const vibrato = audioCtx.createOscillator();
-      const vibGain = audioCtx.createGain();
-      vibrato.frequency.value = 34;
-      vibGain.gain.value = 14;
-      vibrato.connect(vibGain);
-      vibGain.connect(osc1.frequency);
-      vibGain.connect(osc2.frequency);
-
-      // Filter agar bunyinya cempreng khas terompet pesta tapi tidak menyakitkan telinga
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(baseFreq * 2.4, start);
-      filter.Q.value = 1.4;
-
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.26, start + 0.04);
-      gain.gain.setValueAtTime(0.22, start + duration - 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-      osc1.connect(filter);
-      osc2.connect(filter);
-      filter.connect(gain).connect(audioCtx.destination);
-
-      osc1.start(start);
-      osc2.start(start);
-      vibrato.start(start);
-      osc1.stop(start + duration + 0.02);
-      osc2.stop(start + duration + 0.02);
-      vibrato.stop(start + duration + 0.02);
-    }
-
-    // Fanfare terompet meriah: "Preet.. preet.. preeeet!"
-    function playCelebrationHorns() {
-      const roots = [392.00, 440.00, 523.25]; // G4, A4, C5
-      const root = roots[Math.floor(Math.random() * roots.length)];
-      playPartyHorn(root, 0.22, 0);
-      playPartyHorn(root * 1.25, 0.24, 0.26);
-      playPartyHorn(root * 1.5, 0.68, 0.54);
-    }
-
-    let firstHornPlayed = false;
-
     async function tryStartAudio() {
       if (!soundEnabled) return;
       try {
@@ -415,10 +347,6 @@
           audioNotice.style.display = 'none';
           startBackgroundMusic();
           if (bgmStep === 0) playBgmStep();
-          if (!firstHornPlayed) {
-            firstHornPlayed = true;
-            playCelebrationHorns();
-          }
         } else {
           audioNotice.style.display = 'block';
         }
@@ -553,8 +481,7 @@
       const targetY = opts.targetY ?? Math.random() * H() * 0.42 + H() * 0.1;
       const color = COLORS[Math.floor(Math.random() * COLORS.length)];
 
-      // Bunyikan siulan secara acak (~35% roket atau saat roket angka 2027 meluncur)
-      if (opts.whistle || Math.random() < 0.15) {
+      if (opts.whistle || Math.random() < 0.35) {
         playWhistleSound();
       }
 
@@ -715,15 +642,10 @@
           whistle: true
         });
       }
-      // Terompet pesta ikut berbunyi meriah tiap ~8 detik
-      if (tick % 8 === 0) {
-        playCelebrationHorns();
-      }
     }, 999);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
-      playCelebrationHorns();
       trigger2027Salvo();
     });
   </script>
