@@ -590,20 +590,22 @@
     }
 
     function launchRocket(opts = {}) {
-      const startX = opts.startX ?? Math.random() * W() * 0.8 + W() * 0.1;
-      const targetX = opts.targetX ?? Math.random() * W() * 0.76 + W() * 0.12;
-      const targetY = opts.targetY ?? Math.random() * H() * 0.42 + H() * 0.1;
+      const startX = opts.startX ?? (Math.random() * 0.96 + 0.02) * W();
+      const targetX = opts.targetX ?? (Math.random() * 0.86 + 0.07) * W();
+      const targetY = opts.targetY ?? (Math.random() * 0.44 + 0.09) * H();
       const color = COLORS[Math.floor(Math.random() * COLORS.length)];
 
-      if (opts.whistle || Math.random() < 0.35) {
+      if (opts.whistle || Math.random() < 0.28) {
         playWhistleSound();
       }
 
       rockets.push({
         x: startX,
-        y: H() + 12,
+        y: H() + 12 + Math.random() * 40,
         tx: targetX,
         ty: targetY,
+        riseX: 0.018 + Math.random() * 0.022,
+        riseY: 0.026 + Math.random() * 0.026,
         color,
         type: opts.type || 'radial',
         text: opts.text || '2027',
@@ -616,7 +618,7 @@
 
     function launchHappyNewYearRocket(force = false) {
       const now = performance.now();
-      if (!force && now - lastPhraseTime < 3600) return false;
+      if (!force && now - lastPhraseTime < 5500) return false;
 
       let targetX = W() * (0.18 + Math.random() * 0.64);
       let targetY = H() * (0.12 + Math.random() * 0.20);
@@ -634,7 +636,7 @@
       }
 
       launchRocket({
-        startX: targetX + (Math.random() - 0.5) * 120,
+        startX: targetX + (Math.random() - 0.5) * 260,
         targetX,
         targetY,
         type: 'text',
@@ -709,8 +711,8 @@
         const r = rockets[i];
         const prevX = r.x;
         const prevY = r.y;
-        r.x += (r.tx - r.x) * 0.025;
-        r.y += (r.ty - r.y) * 0.035;
+        r.x += (r.tx - r.x) * (r.riseX ?? 0.025);
+        r.y += (r.ty - r.y) * (r.riseY ?? 0.035);
 
         ctx.strokeStyle = r.color;
         ctx.lineWidth = 2.5;
@@ -825,44 +827,59 @@
     audioNotice.addEventListener('click', tryStartAudio);
 
     let tick = 0;
-    setInterval(() => {
-      if (!autoEnabled) return;
-      tick += 1;
-      const batch = 3 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < batch; i++) {
-        launchRocket({
-          targetX: Math.random() * W() * 0.88 + W() * 0.06,
-          targetY: Math.random() * H() * 0.46 + H() * 0.08,
-          type: 'radial',
-          scale: 0.7 + Math.random() * 0.75
-        });
-      }
+    function scheduleNextAutoWave() {
+      const nextDelay = 2200 + Math.random() * 2100;
+      setTimeout(() => {
+        if (autoEnabled) {
+          tick += 1;
+          const batch = Math.floor(Math.random() * 5); // 0–4 roket radial bersamaan
+          for (let i = 0; i < batch; i++) {
+            const stagger = Math.random() * 450;
+            setTimeout(() => {
+              if (!autoEnabled) return;
+              launchRocket({
+                startX: (Math.random() * 0.96 + 0.02) * W(),
+                targetX: (Math.random() * 0.88 + 0.06) * W(),
+                targetY: (Math.random() * 0.46 + 0.08) * H(),
+                type: 'radial',
+                scale: 0.65 + Math.random() * 0.8
+              });
+            }, stagger);
+          }
 
-      const launchedPhrase = (tick % 5 === 0 && Math.random() < 0.75)
-        ? launchHappyNewYearRocket()
-        : false;
+          const launchedPhrase = (tick % 4 === 0 && Math.random() < 0.55)
+            ? launchHappyNewYearRocket()
+            : false;
 
-      if (tick % 2 === 0 && !launchedPhrase) {
-        const now = performance.now();
-        const biasRight = lastPhrasePos.x < W() * 0.5;
-        let tx = Math.random() * W() * 0.7 + W() * 0.15;
-        if (now - lastPhraseTime < 4500) {
-          tx = biasRight ? W() * (0.62 + Math.random() * 0.24) : W() * (0.14 + Math.random() * 0.24);
+          if (!launchedPhrase && Math.random() < 0.48) {
+            const now = performance.now();
+            const biasRight = lastPhrasePos.x < W() * 0.5;
+            let tx = W() * (0.14 + Math.random() * 0.72);
+            if (now - lastPhraseTime < 4500) {
+              tx = biasRight ? W() * (0.62 + Math.random() * 0.24) : W() * (0.14 + Math.random() * 0.24);
+            }
+
+            setTimeout(() => {
+              if (!autoEnabled) return;
+              launchRocket({
+                startX: tx + (Math.random() - 0.5) * 280,
+                targetX: tx,
+                targetY: H() * (0.13 + Math.random() * 0.30),
+                type: 'text',
+                text: '2027',
+                scale: 0.58 + Math.random() * 0.56,
+                tilt: (Math.random() - 0.5) * 0.36,
+                skewX: 0,
+                scaleY: 1,
+                whistle: Math.random() < 0.65
+              });
+            }, Math.random() * 380);
+          }
         }
-
-        launchRocket({
-          targetX: tx,
-          targetY: Math.random() * H() * 0.32 + H() * 0.14,
-          type: 'text',
-          text: '2027',
-          scale: 0.6 + Math.random() * 0.52,
-          tilt: (Math.random() - 0.5) * 0.32,
-          skewX: 0,
-          scaleY: 1,
-          whistle: true
-        });
-      }
-    }, 1800);
+        scheduleNextAutoWave();
+      }, nextDelay);
+    }
+    scheduleNextAutoWave();
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
