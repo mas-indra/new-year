@@ -169,11 +169,12 @@
     let stars = [];
     let clouds = [];
     const skyFlashes = [];
+    const MAX_PARTICLES = 2600;
 
     function initSky() {
       const w = W();
       const h = H();
-      const starCount = Math.min(220, Math.max(80, Math.floor((w * h) / 6500)));
+      const starCount = Math.min(200, Math.max(80, Math.floor((w * h) / 7200)));
       stars = Array.from({ length: starCount }, () => ({
         x: Math.random() * w,
         y: Math.random() * h * 0.85,
@@ -222,7 +223,7 @@
         targetRadius: baseRadius,
         decay: 0.011 + Math.random() * 0.005
       });
-      if (skyFlashes.length > 8) skyFlashes.shift();
+      if (skyFlashes.length > 6) skyFlashes.shift();
     }
 
     function drawSky(now) {
@@ -230,26 +231,28 @@
       const h = H();
       skyCtx.clearRect(0, 0, w, h);
 
-      for (let i = skyFlashes.length - 1; i >= 0; i--) {
-        const f = skyFlashes[i];
-        f.radius += (f.targetRadius - f.radius) * 0.18;
-        f.alpha *= 1 - f.decay * 2.4;
-        f.alpha -= f.decay * 0.35;
-
-        if (f.alpha <= 0.002) {
-          skyFlashes.splice(i, 1);
-          continue;
-        }
-
-        const grad = skyCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
-        grad.addColorStop(0, `rgba(255, 250, 232, ${(f.alpha * 0.9).toFixed(4)})`);
-        grad.addColorStop(0.35, `rgba(255, 224, 130, ${(f.alpha * 0.45).toFixed(4)})`);
-        grad.addColorStop(1, 'rgba(10, 16, 32, 0)');
-
+      if (skyFlashes.length > 0) {
         skyCtx.save();
         skyCtx.globalCompositeOperation = 'screen';
-        skyCtx.fillStyle = grad;
-        skyCtx.fillRect(0, 0, w, h);
+        for (let i = skyFlashes.length - 1; i >= 0; i--) {
+          const f = skyFlashes[i];
+          f.radius += (f.targetRadius - f.radius) * 0.18;
+          f.alpha *= 1 - f.decay * 2.4;
+          f.alpha -= f.decay * 0.35;
+
+          if (f.alpha <= 0.002) {
+            skyFlashes.splice(i, 1);
+            continue;
+          }
+
+          const grad = skyCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
+          grad.addColorStop(0, `rgba(255, 250, 232, ${(f.alpha * 0.9).toFixed(4)})`);
+          grad.addColorStop(0.35, `rgba(255, 224, 130, ${(f.alpha * 0.45).toFixed(4)})`);
+          grad.addColorStop(1, 'rgba(10, 16, 32, 0)');
+
+          skyCtx.fillStyle = grad;
+          skyCtx.fillRect(0, 0, w, h);
+        }
         skyCtx.restore();
       }
 
@@ -465,7 +468,7 @@
 
       const img = octx.getImageData(0, 0, off.width, off.height).data;
       const pts = [];
-      const step = isPhrase ? 4 : 3;
+      const step = isPhrase ? 5 : 4;
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
           if (img[(y * off.width + x) * 4 + 3] > 130) {
@@ -478,7 +481,14 @@
       return pts;
     }
 
-    function explodeRadial(x, y, scale = 1, density = 160) {
+    function trimParticlesIfNeeded(incomingCount) {
+      const overflow = particles.length + incomingCount - MAX_PARTICLES;
+      if (overflow > 0) {
+        particles.splice(0, Math.min(overflow, particles.length));
+      }
+    }
+
+    function explodeRadial(x, y, scale = 1, density = 120) {
       const palette = [
         COLORS[Math.floor(Math.random() * COLORS.length)],
         COLORS[Math.floor(Math.random() * COLORS.length)],
@@ -486,6 +496,8 @@
       ];
       playPopSound(0.16 * Math.min(1.2, scale), 1.15 - scale * 0.2);
       triggerSkyFlash(x, y, palette[0], 0.035 * Math.min(1.2, scale), 0.34);
+
+      trimParticlesIfNeeded(density);
 
       for (let i = 0; i < density; i++) {
         const angle = (Math.PI * 2 * i) / density + (Math.random() - 0.5) * 0.25;
@@ -536,6 +548,8 @@
         isPhrase ? 0.48 : 0.56
       );
 
+      trimParticlesIfNeeded(pts.length);
+
       for (const pt of pts) {
         const sx = (pt.x + pt.y * skewX) * scale;
         const sy = pt.y * scaleY * scale;
@@ -558,7 +572,7 @@
           px: startX,
           py: startY,
           history: [{ x: startX, y: startY }],
-          tailMax: isPhrase ? 6 : 7,
+          tailMax: isPhrase ? 4 : 5,
           vx: Math.cos(angle) * burstSpeed,
           vy: Math.sin(angle) * burstSpeed - 0.45,
           fallGravity: (isPhrase ? 0.072 : 0.095) * (0.65 + Math.random() * 1.15),
@@ -566,10 +580,10 @@
           windX: (Math.random() - 0.5) * 0.09,
           decayJitter: 0.60 + Math.random() * 0.92,
           age: 0,
-          life: isPhrase ? 50 : 30,
+          life: isPhrase ? 50 : 50,
           maxSpread: isPhrase ? 0.86 : 0.86,
           alpha: 1,
-          size: isPhrase ? Math.max(1.3, 1.85 * scale) : Math.max(1.45, 2.15 * scale),
+          size: isPhrase ? Math.max(1.4, 2.0 * scale) : Math.max(1.6, 2.35 * scale),
           color: Math.random() < 0.7 ? colorA : colorB
         });
       }
@@ -661,7 +675,7 @@
         launchHappyNewYearRocket(true);
       }, 1550);
 
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 10; i++) {
         setTimeout(() => {
           launchRocket({
             targetX: Math.random() * W() * 0.9 + W() * 0.05,
@@ -669,7 +683,7 @@
             type: 'radial',
             scale: 0.75 + Math.random() * 0.65
           });
-        }, 100 + i * 110);
+        }, 100 + i * 120);
       }
     }
 
@@ -688,6 +702,8 @@
       ctx.restore();
 
       ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
 
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
@@ -707,7 +723,7 @@
           if (r.type === 'text') {
             explodeTextAt(r.text, r.tx, r.ty, r.scale, r.tilt, r.skewX, r.scaleY);
           } else {
-            explodeRadial(r.tx, r.ty, r.scale, 160);
+            explodeRadial(r.tx, r.ty, r.scale, 120);
           }
           rockets.splice(i, 1);
         }
@@ -730,16 +746,13 @@
             continue;
           }
 
-          ctx.save();
           ctx.globalAlpha = Math.max(0, p.alpha);
           ctx.strokeStyle = p.color;
           ctx.lineWidth = p.size;
-          ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(p.px, p.py);
           ctx.lineTo(p.x, p.y);
           ctx.stroke();
-          ctx.restore();
         } else {
           p.age += 1;
           const t = Math.min(1, p.age / p.life);
@@ -777,24 +790,23 @@
           }
 
           const baseAlpha = Math.max(0, p.alpha);
-          ctx.save();
           ctx.strokeStyle = p.color;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
 
           for (let h = 1; h < p.history.length; h++) {
             const ratio = h / p.history.length;
-            ctx.globalAlpha = baseAlpha * (0.22 + ratio * 0.78);
-            ctx.lineWidth = Math.max(0.65, p.size * (0.35 + ratio * 0.75));
+            const segAlpha = baseAlpha * (0.25 + ratio * 0.75);
+            if (segAlpha <= 0.03) continue;
+            ctx.globalAlpha = segAlpha;
+            ctx.lineWidth = Math.max(0.75, p.size * (0.4 + ratio * 0.75));
             ctx.beginPath();
             ctx.moveTo(p.history[h - 1].x, p.history[h - 1].y);
             ctx.lineTo(p.history[h].x, p.history[h].y);
             ctx.stroke();
           }
-          ctx.restore();
         }
       }
 
+      ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
       requestAnimationFrame(loop);
     }
@@ -816,7 +828,7 @@
     setInterval(() => {
       if (!autoEnabled) return;
       tick += 1;
-      const batch = 4 + Math.floor(Math.random() * 3);
+      const batch = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < batch; i++) {
         launchRocket({
           targetX: Math.random() * W() * 0.88 + W() * 0.06,
