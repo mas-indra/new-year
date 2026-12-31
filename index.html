@@ -8,7 +8,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at 50% 25%, #1d2438 0%, #0b0e17 75%);
+      background: radial-gradient(circle at 50% 22%, #131b33 0%, #070a14 58%, #03050a 100%);
       color: #f1f3f4;
       font-family: system-ui, sans-serif;
       display: grid;
@@ -16,6 +16,14 @@
       padding: 24px;
       box-sizing: border-box;
       overflow: hidden;
+    }
+    #skyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
     }
     #greetingCard {
       max-width: 480px;
@@ -97,13 +105,13 @@
     .ctrl-btn:active {
       transform: scale(0.95);
     }
-    /* Tombol auto & sound disembunyikan */
     #autoBtn, #soundBtn {
       display: none !important;
     }
   </style>
 </head>
 <body>
+  <canvas id="skyCanvas"></canvas>
   <button id="audioNotice" type="button">Ketuk layar untuk aktifkan suara &amp; musik 🔊</button>
 
   <main id="greetingCard">
@@ -135,6 +143,8 @@
       document.getElementById('customMessages').innerHTML = `<p class="msg-line">${msg}</p>`;
     }
 
+    const skyCanvas = document.getElementById('skyCanvas');
+    const skyCtx = skyCanvas.getContext('2d');
     const canvas = document.getElementById('fireworksCanvas');
     const ctx = canvas.getContext('2d');
     const audioNotice = document.getElementById('audioNotice');
@@ -143,17 +153,87 @@
     const soundBtn = document.getElementById('soundBtn');
 
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = () => canvas.width / dpr;
+    const H = () => canvas.height / dpr;
+
+    let stars = [];
+    let clouds = [];
+
+    function initSky() {
+      const w = W();
+      const h = H();
+      const starCount = Math.min(220, Math.max(80, Math.floor((w * h) / 6500)));
+      stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h * 0.85,
+        r: Math.random() * 1.45 + 0.35,
+        baseAlpha: Math.random() * 0.65 + 0.25,
+        speed: Math.random() * 0.025 + 0.008,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      clouds = Array.from({ length: 5 }, (_, i) => ({
+        x: (w / 4) * i + Math.random() * 160,
+        y: h * (0.14 + Math.random() * 0.42),
+        rx: Math.random() * 180 + 140,
+        ry: Math.random() * 48 + 28,
+        alpha: Math.random() * 0.08 + 0.05,
+        vx: Math.random() * 0.14 + 0.06
+      }));
+    }
+
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
+      const pw = Math.floor(window.innerWidth * dpr);
+      const ph = Math.floor(window.innerHeight * dpr);
+
+      skyCanvas.width = pw;
+      skyCanvas.height = ph;
+      skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      canvas.width = pw;
+      canvas.height = ph;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      initSky();
     };
     window.addEventListener('resize', resize);
     resize();
 
-    const W = () => canvas.width / dpr;
-    const H = () => canvas.height / dpr;
+    function drawSky(now) {
+      const w = W();
+      const h = H();
+      skyCtx.clearRect(0, 0, w, h);
+
+      // Bintang berkelip halus
+      for (const s of stars) {
+        const twinkle = 0.5 + 0.5 * Math.sin(now * 0.001 * (s.speed * 45) + s.phase);
+        const alpha = s.baseAlpha * (0.45 + 0.55 * twinkle);
+        skyCtx.fillStyle = `rgba(245, 248, 255, ${alpha.toFixed(3)})`;
+        skyCtx.beginPath();
+        skyCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        skyCtx.fill();
+      }
+
+      // Sedikit awan tipis cerah yang bergerak pelan
+      for (const c of clouds) {
+        c.x += c.vx;
+        if (c.x - c.rx > w) c.x = -c.rx;
+
+        skyCtx.save();
+        skyCtx.translate(c.x, c.y);
+        skyCtx.scale(1, c.ry / c.rx);
+        const grad = skyCtx.createRadialGradient(0, 0, c.rx * 0.1, 0, 0, c.rx);
+        grad.addColorStop(0, `rgba(195, 218, 255, ${c.alpha})`);
+        grad.addColorStop(0.55, `rgba(130, 165, 225, ${(c.alpha * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(130, 165, 225, 0)');
+        skyCtx.fillStyle = grad;
+        skyCtx.beginPath();
+        skyCtx.arc(0, 0, c.rx, 0, Math.PI * 2);
+        skyCtx.fill();
+        skyCtx.restore();
+      }
+    }
 
     const COLORS = ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#e040fb', '#ff9100', '#ffffff'];
     const rockets = [];
@@ -165,12 +245,11 @@
     let bgmTimer = null;
     let bgmStep = 0;
 
-    // Progresi akor lembut untuk musik latar perayaan
     const CHORDS = [
-      [261.63, 329.63, 392.00, 493.88], // Cmaj7
-      [220.00, 261.63, 329.63, 392.00], // Am7
-      [174.61, 220.00, 261.63, 349.23], // Fmaj7
-      [196.00, 246.94, 293.66, 392.00], // G6
+      [261.63, 329.63, 392.00, 493.88],
+      [220.00, 261.63, 329.63, 392.00],
+      [174.61, 220.00, 261.63, 349.23],
+      [196.00, 246.94, 293.66, 392.00],
     ];
 
     function ensureAudioCtx() {
@@ -189,7 +268,6 @@
       const now = audioCtx.currentTime;
       const chord = CHORDS[Math.floor(bgmStep / 4) % CHORDS.length];
 
-      // Pad akor setiap awal bar
       if (bgmStep % 4 === 0) {
         chord.forEach((freq) => {
           const osc = audioCtx.createOscillator();
@@ -207,7 +285,6 @@
         });
       }
 
-      // Petikan arpeggio halus
       const noteFreq = chord[bgmStep % chord.length] * (bgmStep % 2 === 0 ? 1 : 2);
       const bell = audioCtx.createOscillator();
       const bellGain = audioCtx.createGain();
@@ -298,7 +375,7 @@
 
       const img = octx.getImageData(0, 0, off.width, off.height).data;
       const pts = [];
-      const step = 3; // Titik angka 2027 diperapat agar lebih padat
+      const step = 3;
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
           if (img[(y * off.width + x) * 4 + 3] > 130) {
@@ -405,7 +482,6 @@
         }, idx * 220);
       });
 
-      // Diperbanyak menjadi 12 roket pendamping saat tombol ditekan
       for (let i = 0; i < 12; i++) {
         setTimeout(() => {
           launchRocket({
@@ -418,10 +494,11 @@
       }
     }
 
-    function loop() {
+    function loop(now = 0) {
+      drawSky(now);
+
       ctx.save();
       ctx.globalCompositeOperation = 'destination-out';
-      // Ekor cahaya kembang api dibuat lebih tahan lama (0.14)
       ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
       ctx.fillRect(0, 0, W(), H());
       ctx.restore();
@@ -443,7 +520,6 @@
         ctx.stroke();
 
         if (Math.hypot(r.tx - r.x, r.ty - r.y) < 14) {
-          // Density ledakan biasa ditingkatkan ke 160 partikel
           if (r.type === '2027') explode2027At(r.tx, r.ty, r.scale, r.tilt);
           else explodeRadial(r.tx, r.ty, r.scale, 160);
           rockets.splice(i, 1);
@@ -496,7 +572,6 @@
     }
     requestAnimationFrame(loop);
 
-    // Mencoba autoplay audio, musik, dan kembang api langsung saat URL dibuka
     window.addEventListener('DOMContentLoaded', tryStartAudio);
     window.addEventListener('load', tryStartAudio);
     setTimeout(() => {
@@ -504,13 +579,11 @@
       trigger2027Salvo();
     }, 300);
 
-    // Membuka kunci audio otomatis pada sentuhan/klik/scroll pertama di layar jika browser memblokir autoplay
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
       document.addEventListener(evt, tryStartAudio, { once: true });
     });
     audioNotice.addEventListener('click', tryStartAudio);
 
-    // Peluncuran otomatis dibuat jauh lebih padat & cepat (setiap 600ms, 4-6 roket sekaligus)
     let tick = 0;
     setInterval(() => {
       if (!autoEnabled) return;
@@ -533,7 +606,7 @@
           tilt: (Math.random() - 0.5) * 0.32
         });
       }
-    }, 700);
+    }, 600);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
