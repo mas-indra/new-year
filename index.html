@@ -89,16 +89,16 @@
       body {
         flex-direction: row;
         gap: 36px;
-        align-items: stretch;
+        align-items: center;
         justify-content: center;
       }
       .character-wrap {
         height: var(--card-height, auto);
       }
       .character-img {
-        height: 100%;
+        height: var(--card-height, auto);
         width: auto;
-        max-width: min(36vw, 420px);
+        max-width: none;
         object-fit: contain;
       }
     }
@@ -180,7 +180,7 @@
 
   <picture class="character-wrap" id="characterWrap">
     <source media="(min-width: 768px)" srcset="1000297033.png" />
-    <img src="1000297024.png" alt="Karakter Maz" class="character-img" />
+    <img src="1000297024.png" alt="Karakter Maz" class="character-img" id="characterImg" />
   </picture>
 
   <canvas id="fireworksCanvas"></canvas>
@@ -194,14 +194,17 @@
   <script>
     const greetingCard = document.getElementById('greetingCard');
     const characterWrap = document.getElementById('characterWrap');
+    const characterImg = document.getElementById('characterImg');
 
     function syncCharacterHeight() {
-      if (!greetingCard || !characterWrap) return;
+      if (!greetingCard || !characterWrap || !characterImg) return;
       if (window.innerWidth >= 768) {
-        const cardHeight = greetingCard.getBoundingClientRect().height;
-        characterWrap.style.setProperty('--card-height', `${Math.round(cardHeight)}px`);
+        const cardHeight = Math.round(greetingCard.getBoundingClientRect().height);
+        characterWrap.style.setProperty('--card-height', `${cardHeight}px`);
+        characterImg.style.setProperty('--card-height', `${cardHeight}px`);
       } else {
         characterWrap.style.removeProperty('--card-height');
+        characterImg.style.removeProperty('--card-height');
       }
     }
 
@@ -763,7 +766,7 @@
 
       ctx.save();
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.11)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
       ctx.fillRect(0, 0, W(), H());
       ctx.restore();
 
