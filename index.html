@@ -255,7 +255,7 @@
       if (!audioCtx) {
         audioCtx = new AudioContextClass();
         musicMasterGain = audioCtx.createGain();
-        musicMasterGain.gain.value = 0.14;
+        musicMasterGain.gain.value = 0.30;
         musicMasterGain.connect(audioCtx.destination);
       }
       return audioCtx;
@@ -274,7 +274,7 @@
           osc.frequency.setValueAtTime(freq, now);
 
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.09, now + 0.35);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.35);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.35);
 
           osc.connect(gain).connect(musicMasterGain);
@@ -290,7 +290,7 @@
       bell.frequency.setValueAtTime(noteFreq, now);
 
       bellGain.gain.setValueAtTime(0.0001, now);
-      bellGain.gain.linearRampToValueAtTime(0.06, now + 0.03);
+      bellGain.gain.linearRampToValueAtTime(0.12, now + 0.03);
       bellGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
 
       bell.connect(bellGain).connect(musicMasterGain);
@@ -326,7 +326,7 @@
       lfo.connect(lfoGain).connect(osc.frequency);
 
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.042, now + 0.14);
+      gain.gain.linearRampToValueAtTime(0.038, now + 0.14);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       osc.connect(gain).connect(audioCtx.destination);
@@ -355,7 +355,7 @@
       }
     }
 
-    function playPopSound(volume = 0.25, pitchScale = 1) {
+    function playPopSound(volume = 0.16, pitchScale = 1) {
       if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const t = audioCtx.currentTime;
       const dur = 0.28;
@@ -421,7 +421,7 @@
         COLORS[Math.floor(Math.random() * COLORS.length)],
         '#ffffff'
       ];
-      playPopSound(0.24 * Math.min(1.2, scale), 1.15 - scale * 0.2);
+      playPopSound(0.16 * Math.min(1.2, scale), 1.15 - scale * 0.2);
 
       for (let i = 0; i < density; i++) {
         const angle = (Math.PI * 2 * i) / density + (Math.random() - 0.5) * 0.25;
@@ -451,7 +451,7 @@
       const cos = Math.cos(tiltRad);
       const sin = Math.sin(tiltRad);
 
-      playPopSound(0.32, 1.1 - scale * 0.15);
+      playPopSound(0.20, 1.1 - scale * 0.15);
 
       for (const pt of pts) {
         const sx = pt.x * scale;
