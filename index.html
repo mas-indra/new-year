@@ -498,9 +498,12 @@
         const tx = cx + rx;
         const ty = cy + ry;
 
-        // Kecepatan awal serpihan saat meledak keluar dari pusat
-        const blastAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.45;
-        const blastSpeed = (isPhrase ? 3.8 : 4.6) + Math.random() * 3.4;
+        const blastAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.55;
+        const blastSpeed = (isPhrase ? 3.5 : 4.4) + Math.random() * 3.2;
+
+        // Arah drift pelan saat tulisan sedang terbaca & memudar
+        const driftAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.9;
+        const driftSpeed = (isPhrase ? 0.16 : 0.26) + Math.random() * 0.35;
 
         particles.push({
           mode: 'text',
@@ -512,17 +515,15 @@
           px: cx,
           py: cy,
           vx: Math.cos(blastAngle) * blastSpeed,
-          vy: Math.sin(blastAngle) * blastSpeed - 0.8,
+          vy: Math.sin(blastAngle) * blastSpeed - 0.7,
+          driftVx: Math.cos(driftAngle) * driftSpeed,
+          driftVy: Math.sin(driftAngle) * driftSpeed - 0.12,
           tx,
           ty,
           age: 0,
-          blastFrames: isPhrase ? 16 : 14,
-          settleFrames: isPhrase ? 30 : 24,
-          hold: isPhrase ? 92 + Math.floor(Math.random() * 28) : 44 + Math.floor(Math.random() * 18),
-          dispersed: false,
-          gravity: 0.06,
-          drag: 0.94,
-          decay: 0.018,
+          blastFrames: isPhrase ? 15 : 13,
+          blendFrames: isPhrase ? 38 : 30,
+          readFrames: isPhrase ? 95 : 52,
           alpha: 1,
           size: isPhrase ? Math.max(1.4, 2.0 * scale) : Math.max(1.5, 2.3 * scale),
           color: Math.random() < 0.7 ? colorA : colorB
@@ -676,47 +677,38 @@
           p.alpha -= p.decay;
         } else {
           p.age += 1;
+          const t1 = p.blastFrames;
+          const t2 = t1 + p.blendFrames;
+          const t3 = t2 + p.readFrames;
 
-          // 1. Meledak keluar dulu sebagai serpihan kembang api
-          if (p.age < p.blastFrames) {
-            p.vx *= 0.93;
-            p.vy = p.vy * 0.93 + 0.04;
+          if (p.age < t1) {
+            // 1. Meledak keluar sebagai serpihan kembang api
+            p.vx *= 0.94;
+            p.vy = p.vy * 0.94 + 0.045;
             p.x += p.vx;
             p.y += p.vy;
-          }
-          // 2. Serpihan merapat membentuk tulisan
-          else if (p.age < p.blastFrames + p.settleFrames) {
-            const ease = p.isPhrase ? 0.14 : 0.17;
-            p.x += (p.tx - p.x) * ease;
-            p.y += (p.ty - p.y) * ease;
-          }
-          // 3. Tahan sebentar agar tulisan terbaca
-          else if (p.age < p.blastFrames + p.settleFrames + p.hold) {
-            const jitter = p.isPhrase ? 0.22 : 0.52;
-            p.x += (Math.random() - 0.5) * jitter;
-            p.y += (Math.random() - 0.5) * jitter;
-          }
-          // 4. Pecah lagi & memudar seperti kembang api asli
-          else {
-            if (!p.dispersed) {
-              p.dispersed = true;
-              const angle = Math.atan2(p.y - p.originY, p.x - p.originX) + (Math.random() - 0.5) * 0.85;
-              const blastSpeed = (p.isPhrase ? 0.9 : 1.2) + Math.random() * (p.isPhrase ? 2.4 : 3.2);
-
-              p.vx = Math.cos(angle) * blastSpeed + (Math.random() - 0.5) * 0.7;
-              p.vy = Math.sin(angle) * blastSpeed - (p.isPhrase ? 0.6 : 1.0);
-              p.gravity = p.isPhrase ? 0.055 : 0.075;
-              p.drag = 0.955;
-              p.decay = p.isPhrase ? 0.015 : 0.021;
-            }
-
-            p.vx *= p.drag;
-            p.vy = p.vy * p.drag + p.gravity;
+          } else if (p.age < t2) {
+            // 2. Membelok melayang membentuk tulisan (steering halus, bukan snap kaku)
+            const progress = (p.age - t1) / p.blendFrames;
+            const pull = 0.04 + progress * 0.14;
+            p.vx = p.vx * 0.86 + (p.tx - p.x) * pull;
+            p.vy = p.vy * 0.86 + (p.ty - p.y) * pull;
             p.x += p.vx;
             p.y += p.vy;
+          } else {
+            // 3. Terbaca sambil pelan-pelan pecah & memudar seperti kembang api asli
+            const fadeAge = p.age - t2;
+            const fadeRatio = Math.min(1, fadeAge / p.readFrames);
+            const gravity = (p.isPhrase ? 0.024 : 0.038) + fadeRatio * 0.045;
 
-            const flicker = Math.random() < 0.15 ? 1.8 : 1;
-            p.alpha -= p.decay * flicker;
+            p.driftVx *= 0.985;
+            p.driftVy = p.driftVy * 0.985 + gravity;
+            p.x += p.driftVx + (Math.random() - 0.5) * (0.25 + fadeRatio * 0.85);
+            p.y += p.driftVy + (Math.random() - 0.5) * (0.25 + fadeRatio * 0.65);
+
+            const baseDecay = p.isPhrase ? 0.0075 : 0.013;
+            const sparkle = Math.random() < 0.16 ? 1.85 : 1;
+            p.alpha -= baseDecay * (0.65 + fadeRatio * 1.4) * sparkle;
           }
         }
 
@@ -757,7 +749,7 @@
     setInterval(() => {
       if (!autoEnabled) return;
       tick += 1;
-      const batch = 4 + Math.floor(Math.random() * 3);
+      const batch = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < batch; i++) {
         launchRocket({
           targetX: Math.random() * W() * 0.88 + W() * 0.06,
@@ -791,7 +783,7 @@
           whistle: true
         });
       }
-    }, 1200);
+    }, 2000);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
