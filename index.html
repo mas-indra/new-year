@@ -737,7 +737,7 @@
     setInterval(() => {
       if (!autoEnabled) return;
       tick += 1;
-      const batch = 4 + Math.floor(Math.random() * 3);
+      const batch = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < batch; i++) {
         launchRocket({
           targetX: Math.random() * W() * 0.88 + W() * 0.06,
@@ -771,7 +771,7 @@
           whistle: true
         });
       }
-    }, 1200);
+    }, 2000);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
