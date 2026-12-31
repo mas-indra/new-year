@@ -373,12 +373,12 @@
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.setValueAtTime(baseFreq * 2.4, start);
-      filter.Q.value = 2.2;
+      filter.Q.value = 1.4;
 
       const gain = audioCtx.createGain();
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.11, start + 0.04);
-      gain.gain.setValueAtTime(0.095, start + duration - 0.1);
+      gain.gain.linearRampToValueAtTime(0.26, start + 0.04);
+      gain.gain.setValueAtTime(0.22, start + duration - 0.1);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
       osc1.connect(filter);
