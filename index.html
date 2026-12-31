@@ -677,7 +677,7 @@
         launchHappyNewYearRocket(true);
       }, 1550);
 
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 5; i++) {
         setTimeout(() => {
           launchRocket({
             targetX: Math.random() * W() * 0.9 + W() * 0.05,
@@ -685,7 +685,7 @@
             type: 'radial',
             scale: 0.75 + Math.random() * 0.65
           });
-        }, 100 + i * 120);
+        }, 120 + i * 160);
       }
     }
 
@@ -832,7 +832,7 @@
       setTimeout(() => {
         if (autoEnabled) {
           tick += 1;
-          const batch = Math.floor(Math.random() * 5); // 0–4 roket radial bersamaan
+          const batch = Math.floor(Math.random() * 5);
           for (let i = 0; i < batch; i++) {
             const stagger = Math.random() * 450;
             setTimeout(() => {
