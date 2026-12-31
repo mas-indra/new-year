@@ -495,6 +495,8 @@
         const sy = pt.y * scaleY * scale;
         const rx = sx * cos - sy * sin;
         const ry = sx * sin + sy * cos;
+        const angle = Math.atan2(ry, rx) + (Math.random() - 0.5) * 0.85;
+        const burstSpeed = (isPhrase ? 1.2 : 1.7) + Math.random() * (isPhrase ? 2.4 : 3.2);
 
         particles.push({
           mode: 'text',
@@ -507,13 +509,11 @@
           y: cy + ry * 0.22,
           px: cx + rx * 0.22,
           py: cy + ry * 0.22,
-          vx: 0,
-          vy: 0,
-          burstReady: false,
-          burstAt: isPhrase ? 0.68 : 0.60,
+          vx: Math.cos(angle) * burstSpeed,
+          vy: Math.sin(angle) * burstSpeed - 0.5,
           age: 0,
-          life: isPhrase ? 128 : 96,
-          maxSpread: isPhrase ? 1.58 : 1.82,
+          life: isPhrase ? 136 : 104,
+          maxSpread: isPhrase ? 1.68 : 1.92,
           gravityDrift: 0,
           alpha: 1,
           size: isPhrase ? Math.max(1.35, 1.9 * scale) : Math.max(1.5, 2.2 * scale),
@@ -620,6 +620,11 @@
       }
     }
 
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
     function loop(now = 0) {
       drawSky(now);
 
@@ -668,44 +673,31 @@
           p.alpha -= p.decay;
         } else {
           p.age += 1;
-          const t = p.age / p.life;
+          const t = Math.min(1, p.age / p.life);
 
-          if (t <= p.burstAt) {
-            const localT = t / p.burstAt;
-            const eased = 1 - Math.pow(1 - localT, 2.2);
-            const spread = 0.22 + eased * (p.maxSpread - 0.22);
+          // Skala terus membesar dari ledakan kecil (0.22) ke maxSpread
+          const eased = 1 - Math.pow(1 - t, 1.85);
+          const spread = 0.22 + eased * (p.maxSpread - 0.22);
 
-            if (localT > 0.55) {
-              p.gravityDrift += p.isPhrase ? 0.022 : 0.034;
-            }
+          // Pecah menyatu secara mulus sejak t > 0.30 (tanpa titik henti/snap)
+          const burstMix = smoothstep(0.30, 1.0, t);
+          const shapeWeight = 1 - burstMix * 0.86;
 
-            const nextX = p.cx + p.rx * spread + (Math.random() - 0.5) * (0.2 + localT * 0.7);
-            const nextY = p.cy + p.ry * spread + p.gravityDrift + (Math.random() - 0.5) * (0.2 + localT * 0.7);
-            p.vx = nextX - p.x;
-            p.vy = nextY - p.y;
-            p.x = nextX;
-            p.y = nextY;
+          const targetX = p.cx + p.rx * spread;
+          const targetY = p.cy + p.ry * spread;
 
-            if (localT > 0.72) {
-              p.alpha -= p.isPhrase ? 0.008 : 0.013;
-            }
-          } else {
-            if (!p.burstReady) {
-              p.burstReady = true;
-              const angle = Math.atan2(p.y - p.cy, p.x - p.cx) + (Math.random() - 0.5) * 0.9;
-              const burstSpeed = (p.isPhrase ? 1.4 : 2.1) + Math.random() * (p.isPhrase ? 2.6 : 3.6);
-              p.vx = p.vx * 0.35 + Math.cos(angle) * burstSpeed;
-              p.vy = p.vy * 0.35 + Math.sin(angle) * burstSpeed - 0.65;
-            }
+          p.vx = p.vx * (0.968 - burstMix * 0.015) + (Math.random() - 0.5) * (0.12 + burstMix * 0.35);
+          p.vy = p.vy * (0.968 - burstMix * 0.015) + (p.isPhrase ? 0.032 : 0.048) * burstMix;
 
-            p.vx *= 0.955;
-            p.vy = p.vy * 0.955 + (p.isPhrase ? 0.065 : 0.085);
-            p.x += p.vx;
-            p.y += p.vy;
+          const nextX = p.x + p.vx;
+          const nextY = p.y + p.vy;
 
-            const sparkle = Math.random() < 0.18 ? 2.1 : 1;
-            p.alpha -= (p.isPhrase ? 0.022 : 0.032) * sparkle;
-          }
+          p.x = nextX * (1 - shapeWeight) + targetX * shapeWeight;
+          p.y = nextY * (1 - shapeWeight) + targetY * shapeWeight;
+
+          const sparkle = Math.random() < 0.16 ? 1.55 : 1;
+          const fadeCurve = smoothstep(0.22, 1.0, t);
+          p.alpha -= (p.isPhrase ? 0.012 : 0.019) * (0.35 + fadeCurve * 1.55) * sparkle;
         }
 
         if (p.alpha <= 0) {
@@ -745,7 +737,7 @@
     setInterval(() => {
       if (!autoEnabled) return;
       tick += 1;
-      const batch = 3 + Math.floor(Math.random() * 3);
+      const batch = 4 + Math.floor(Math.random() * 3);
       for (let i = 0; i < batch; i++) {
         launchRocket({
           targetX: Math.random() * W() * 0.88 + W() * 0.06,
@@ -779,7 +771,7 @@
           whistle: true
         });
       }
-    }, 2000);
+    }, 1200);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
