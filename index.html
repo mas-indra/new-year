@@ -498,12 +498,11 @@
         const tx = cx + rx;
         const ty = cy + ry;
 
-        const blastAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.55;
-        const blastSpeed = (isPhrase ? 3.5 : 4.4) + Math.random() * 3.2;
+        const blastAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.65;
+        const blastSpeed = (isPhrase ? 3.8 : 4.8) + Math.random() * 3.4;
 
-        // Arah drift pelan saat tulisan sedang terbaca & memudar
-        const driftAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.9;
-        const driftSpeed = (isPhrase ? 0.16 : 0.26) + Math.random() * 0.35;
+        const driftAngle = Math.atan2(ty - cy, tx - cx) + (Math.random() - 0.5) * 0.85;
+        const driftSpeed = (isPhrase ? 0.28 : 0.42) + Math.random() * 0.55;
 
         particles.push({
           mode: 'text',
@@ -515,15 +514,13 @@
           px: cx,
           py: cy,
           vx: Math.cos(blastAngle) * blastSpeed,
-          vy: Math.sin(blastAngle) * blastSpeed - 0.7,
+          vy: Math.sin(blastAngle) * blastSpeed - 0.6,
           driftVx: Math.cos(driftAngle) * driftSpeed,
-          driftVy: Math.sin(driftAngle) * driftSpeed - 0.12,
+          driftVy: Math.sin(driftAngle) * driftSpeed + 0.18,
           tx,
           ty,
           age: 0,
-          blastFrames: isPhrase ? 15 : 13,
-          blendFrames: isPhrase ? 38 : 30,
-          readFrames: isPhrase ? 95 : 52,
+          life: isPhrase ? 132 : 92,
           alpha: 1,
           size: isPhrase ? Math.max(1.4, 2.0 * scale) : Math.max(1.5, 2.3 * scale),
           color: Math.random() < 0.7 ? colorA : colorB
@@ -677,39 +674,23 @@
           p.alpha -= p.decay;
         } else {
           p.age += 1;
-          const t1 = p.blastFrames;
-          const t2 = t1 + p.blendFrames;
-          const t3 = t2 + p.readFrames;
+          const t = Math.min(1, p.age / p.life);
+          // Kurva tarikan ke huruf: naik sampai puncak keterbacaan (0.58), lalu meluruh
+          const formWeight = Math.sin(Math.min(1, t / 0.62) * (Math.PI * 0.5));
+          const releaseWeight = t > 0.52 ? (t - 0.52) / 0.48 : 0;
 
-          if (p.age < t1) {
-            // 1. Meledak keluar sebagai serpihan kembang api
-            p.vx *= 0.94;
-            p.vy = p.vy * 0.94 + 0.045;
-            p.x += p.vx;
-            p.y += p.vy;
-          } else if (p.age < t2) {
-            // 2. Membelok melayang membentuk tulisan (steering halus, bukan snap kaku)
-            const progress = (p.age - t1) / p.blendFrames;
-            const pull = 0.04 + progress * 0.14;
-            p.vx = p.vx * 0.86 + (p.tx - p.x) * pull;
-            p.vy = p.vy * 0.86 + (p.ty - p.y) * pull;
-            p.x += p.vx;
-            p.y += p.vy;
-          } else {
-            // 3. Terbaca sambil pelan-pelan pecah & memudar seperti kembang api asli
-            const fadeAge = p.age - t2;
-            const fadeRatio = Math.min(1, fadeAge / p.readFrames);
-            const gravity = (p.isPhrase ? 0.024 : 0.038) + fadeRatio * 0.045;
+          const blastPull = t < 0.18 ? 0.93 : 0.85;
+          const steer = (p.isPhrase ? 0.045 : 0.065) * formWeight;
 
-            p.driftVx *= 0.985;
-            p.driftVy = p.driftVy * 0.985 + gravity;
-            p.x += p.driftVx + (Math.random() - 0.5) * (0.25 + fadeRatio * 0.85);
-            p.y += p.driftVy + (Math.random() - 0.5) * (0.25 + fadeRatio * 0.65);
+          p.vx = p.vx * blastPull + (p.tx - p.x) * steer + p.driftVx * releaseWeight * 0.25;
+          p.vy = p.vy * blastPull + (p.ty - p.y) * steer + (p.driftVy + 0.045 * releaseWeight) * 0.35;
 
-            const baseDecay = p.isPhrase ? 0.0075 : 0.013;
-            const sparkle = Math.random() < 0.16 ? 1.85 : 1;
-            p.alpha -= baseDecay * (0.65 + fadeRatio * 1.4) * sparkle;
-          }
+          p.x += p.vx;
+          p.y += p.vy;
+
+          const sparkle = Math.random() < 0.14 ? 1.55 : 1;
+          const fadeRate = (p.isPhrase ? 0.0055 : 0.0095) * (0.45 + t * 1.65) * sparkle;
+          p.alpha -= fadeRate;
         }
 
         if (p.alpha <= 0) {
@@ -749,7 +730,7 @@
     setInterval(() => {
       if (!autoEnabled) return;
       tick += 1;
-      const batch = 3 + Math.floor(Math.random() * 3);
+      const batch = 4 + Math.floor(Math.random() * 3);
       for (let i = 0; i < batch; i++) {
         launchRocket({
           targetX: Math.random() * W() * 0.88 + W() * 0.06,
@@ -783,7 +764,7 @@
           whistle: true
         });
       }
-    }, 2000);
+    }, 1200);
 
     fireworkBtn.addEventListener('click', () => {
       tryStartAudio();
