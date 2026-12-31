@@ -509,8 +509,8 @@ grad.addColorStop(1, 'rgba(20, 30, 55, 0)');
         const r = rockets[i];
         const prevX = r.x;
         const prevY = r.y;
-        r.x += (r.tx - r.x) * 0.085;
-        r.y += (r.ty - r.y) * 0.085;
+        r.x += (r.tx - r.x) * 0.055;
+        r.y += (r.ty - r.y) * 0.065;
 
         ctx.strokeStyle = r.color;
         ctx.lineWidth = 2.5;
