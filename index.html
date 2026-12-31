@@ -38,7 +38,7 @@
     #greetingCard {
       max-width: 480px;
       width: 100%;
-      margin: clamp(48px, 11vh, 110px) 0 0;
+      margin: 0;
       text-align: center;
       background: rgba(16, 20, 32, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.03);
@@ -85,6 +85,14 @@
     @keyframes floatChar {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-6px); }
+    }
+
+    /* Geser kartu & gambar ke bawah di mode mobile tanpa mengubah ukurannya */
+    @media (max-width: 767px) {
+      #greetingCard,
+      .character-wrap {
+        transform: translateY(48px);
+      }
     }
 
     @media (min-width: 768px) {
