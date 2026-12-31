@@ -223,10 +223,10 @@
         skyCtx.save();
         skyCtx.translate(c.x, c.y);
         skyCtx.scale(1, c.ry / c.rx);
-        const grad = skyCtx.createRadialGradient(0, 0, c.rx * 0.1, 0, 0, c.rx);
-        grad.addColorStop(0, `rgba(195, 218, 255, ${c.alpha})`);
-        grad.addColorStop(0.55, `rgba(130, 165, 225, ${(c.alpha * 0.45).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(130, 165, 225, 0)');
+        const grad = skyCtx.createRadialGradient(0, 0, c.rx * 0.08, 0, 0, c.rx);
+grad.addColorStop(0, `rgba(235, 244, 255, ${Math.min(0.45, c.alpha * 2.2).toFixed(3)})`);
+grad.addColorStop(0.45, `rgba(155, 190, 245, ${(c.alpha * 0.9).toFixed(3)})`);
+grad.addColorStop(1, 'rgba(20, 30, 55, 0)');
         skyCtx.fillStyle = grad;
         skyCtx.beginPath();
         skyCtx.arc(0, 0, c.rx, 0, Math.PI * 2);
