@@ -205,7 +205,6 @@
       const h = H();
       skyCtx.clearRect(0, 0, w, h);
 
-      // Bintang berkelip halus
       for (const s of stars) {
         const twinkle = 0.5 + 0.5 * Math.sin(now * 0.001 * (s.speed * 45) + s.phase);
         const alpha = s.baseAlpha * (0.45 + 0.55 * twinkle);
@@ -215,7 +214,6 @@
         skyCtx.fill();
       }
 
-      // Sedikit awan tipis cerah yang bergerak pelan
       for (const c of clouds) {
         c.x += c.vx;
         if (c.x - c.rx > w) c.x = -c.rx;
@@ -224,9 +222,9 @@
         skyCtx.translate(c.x, c.y);
         skyCtx.scale(1, c.ry / c.rx);
         const grad = skyCtx.createRadialGradient(0, 0, c.rx * 0.08, 0, 0, c.rx);
-grad.addColorStop(0, `rgba(235, 244, 255, ${Math.min(0.45, c.alpha * 2.2).toFixed(3)})`);
-grad.addColorStop(0.45, `rgba(155, 190, 245, ${(c.alpha * 0.9).toFixed(3)})`);
-grad.addColorStop(1, 'rgba(20, 30, 55, 0)');
+        grad.addColorStop(0, `rgba(235, 244, 255, ${Math.min(0.45, c.alpha * 2.2).toFixed(3)})`);
+        grad.addColorStop(0.45, `rgba(155, 190, 245, ${(c.alpha * 0.9).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(20, 30, 55, 0)');
         skyCtx.fillStyle = grad;
         skyCtx.beginPath();
         skyCtx.arc(0, 0, c.rx, 0, Math.PI * 2);
@@ -307,311 +305,76 @@ grad.addColorStop(1, 'rgba(20, 30, 55, 0)');
       bgmTimer = setInterval(playBgmStep, 560);
     }
 
-    async function tryStartAudio() {
-      if (!soundEnabled) return;
-      try {
-        const ctxAudio = ensureAudioCtx();
-        if (ctxAudio.state === 'suspended') {
-          await ctxAudio.resume();
-        }
-        if (ctxAudio.state === 'running') {
-          audioNotice.style.display = 'none';
-          startBackgroundMusic();
-          if (bgmStep === 0) playBgmStep();
-        } else {
-          audioNotice.style.display = 'block';
-        }
-      } catch {
-        audioNotice.style.display = 'block';
-      }
-    }
-
-    function playPopSound(volume = 0.25, pitchScale = 1) {
+    // --- FITUR BARU 1: SUARA SIULAN ROKET MELUNCUR ---
+    function playWhistleSound() {
       if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
-      const t = audioCtx.currentTime;
-      const dur = 0.28;
-      const len = Math.floor(audioCtx.sampleRate * dur);
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
-      }
-
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = buf;
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime((900 + Math.random() * 1200) * pitchScale, t);
-
-      const nGain = audioCtx.createGain();
-      nGain.gain.setValueAtTime(volume, t);
-      nGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      noise.connect(filter).connect(nGain).connect(audioCtx.destination);
-      noise.start(t);
+      const now = audioCtx.currentTime;
+      const dur = 0.75 + Math.random() * 0.35;
 
       const osc = audioCtx.createOscillator();
-      const oGain = audioCtx.createGain();
+      const gain = audioCtx.createGain();
+
+      // Gelombang sinus melengking naik
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(140 * pitchScale, t);
-      osc.frequency.exponentialRampToValueAtTime(34, t + 0.18);
-      oGain.gain.setValueAtTime(volume * 0.85, t);
-      oGain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
-      osc.connect(oGain).connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + 0.2);
+      const startFreq = 750 + Math.random() * 350;
+      const endFreq = 2100 + Math.random() * 750;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+
+      // Vibrato halus agar siulan terdengar alami
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.frequency.value = 16;
+      lfoGain.gain.value = 28;
+      lfo.connect(lfoGain).connect(osc.frequency);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.042, now + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + dur + 0.02);
+      lfo.stop(now + dur + 0.02);
     }
 
-    function get2027Points(baseFontSize) {
-      const off = document.createElement('canvas');
-      const octx = off.getContext('2d');
-      off.width = Math.ceil(baseFontSize * 3.1);
-      off.height = Math.ceil(baseFontSize * 1.35);
+    // --- FITUR BARU 2: SUARA TEROMPET TAHUN BARU MERIAH (PARTY HORN) ---
+    function playPartyHorn(baseFreq = 440, duration = 0.55, delay = 0) {
+      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const start = audioCtx.currentTime + delay;
 
-      octx.fillStyle = '#fff';
-      octx.font = `900 ${baseFontSize}px system-ui, sans-serif`;
-      octx.textAlign = 'center';
-      octx.textBaseline = 'middle';
-      octx.fillText('2027', off.width / 2, off.height / 2);
+      // Dua osilator sawtooth sedikit berbeda nada untuk efek terompet kertas yang tebal & ceria
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc2.type = 'sawtooth';
 
-      const img = octx.getImageData(0, 0, off.width, off.height).data;
-      const pts = [];
-      const step = 3;
-      for (let y = 0; y < off.height; y += step) {
-        for (let x = 0; x < off.width; x += step) {
-          if (img[(y * off.width + x) * 4 + 3] > 130) {
-            pts.push({ x: x - off.width / 2, y: y - off.height / 2 });
-          }
-        }
-      }
-      return pts;
-    }
+      osc1.frequency.setValueAtTime(baseFreq * 0.9, start);
+      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, start + 0.07);
+      osc1.frequency.setValueAtTime(baseFreq, start + 0.12);
+      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 0.95, start + duration);
 
-    function explodeRadial(x, y, scale = 1, density = 160) {
-      const palette = [
-        COLORS[Math.floor(Math.random() * COLORS.length)],
-        COLORS[Math.floor(Math.random() * COLORS.length)],
-        '#ffffff'
-      ];
-      playPopSound(0.24 * Math.min(1.2, scale), 1.15 - scale * 0.2);
+      osc2.frequency.setValueAtTime(baseFreq * 0.905, start);
+      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 1.036, start + 0.07);
+      osc2.frequency.setValueAtTime(baseFreq * 1.007, start + 0.12);
+      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 0.956, start + duration);
 
-      for (let i = 0; i < density; i++) {
-        const angle = (Math.PI * 2 * i) / density + (Math.random() - 0.5) * 0.25;
-        const speed = (Math.random() * 6.8 + 1.8) * scale;
-        const isSpark = i % 5 === 0;
-        particles.push({
-          mode: 'radial',
-          x, y,
-          px: x, py: y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.2 * scale,
-          gravity: 0.085 * scale,
-          drag: isSpark ? 0.96 : 0.982,
-          alpha: 1,
-          decay: isSpark ? 0.026 : Math.random() * 0.011 + 0.009,
-          size: isSpark ? 1.6 : Math.random() * 2.6 + 1.4,
-          color: palette[i % palette.length]
-        });
-      }
-    }
+      // Vibrato getaran lidah terompet
+      const vibrato = audioCtx.createOscillator();
+      const vibGain = audioCtx.createGain();
+      vibrato.frequency.value = 34;
+      vibGain.gain.value = 14;
+      vibrato.connect(vibGain);
+      vibGain.connect(osc1.frequency);
+      vibGain.connect(osc2.frequency);
 
-    function explode2027At(cx, cy, scale = 0.85, tiltRad = 0) {
-      const fontSize = Math.max(54, Math.min(125, Math.floor(W() / 6.5)));
-      const pts = get2027Points(fontSize);
-      const colorA = COLORS[Math.floor(Math.random() * COLORS.length)];
-      const colorB = COLORS[Math.floor(Math.random() * COLORS.length)];
-      const cos = Math.cos(tiltRad);
-      const sin = Math.sin(tiltRad);
+      // Filter agar bunyinya cempreng khas terompet pesta tapi tidak menyakitkan telinga
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(baseFreq * 2.4, start);
+      filter.Q.value = 2.2;
 
-      playPopSound(0.32, 1.1 - scale * 0.15);
-
-      for (const pt of pts) {
-        const sx = pt.x * scale;
-        const sy = pt.y * scale;
-        const rx = sx * cos - sy * sin;
-        const ry = sx * sin + sy * cos;
-
-        particles.push({
-          mode: '2027',
-          x: cx + (Math.random() - 0.5) * 30,
-          y: cy + 85 * scale,
-          px: cx, py: cy + 85 * scale,
-          tx: cx + rx,
-          ty: cy + ry,
-          age: 0,
-          hold: 42 + Math.floor(Math.random() * 18),
-          alpha: 1,
-          size: Math.max(1.5, 2.3 * scale),
-          color: Math.random() < 0.7 ? colorA : colorB
-        });
-      }
-    }
-
-    function launchRocket(opts = {}) {
-      const startX = opts.startX ?? Math.random() * W() * 0.8 + W() * 0.1;
-      const targetX = opts.targetX ?? Math.random() * W() * 0.76 + W() * 0.12;
-      const targetY = opts.targetY ?? Math.random() * H() * 0.42 + H() * 0.1;
-      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-      rockets.push({
-        x: startX,
-        y: H() + 12,
-        tx: targetX,
-        ty: targetY,
-        color,
-        type: opts.type || 'radial',
-        scale: opts.scale || 1,
-        tilt: opts.tilt || 0
-      });
-    }
-
-    function trigger2027Salvo() {
-      const presets = [
-        { x: W() * 0.25, y: H() * 0.22, scale: 0.62, tilt: -0.14 },
-        { x: W() * 0.52, y: H() * 0.31, scale: 1.02, tilt: 0.03 },
-        { x: W() * 0.76, y: H() * 0.24, scale: 0.68, tilt: 0.15 }
-      ];
-      presets.forEach((p, idx) => {
-        setTimeout(() => {
-          launchRocket({
-            startX: p.x + (Math.random() - 0.5) * 90,
-            targetX: p.x,
-            targetY: p.y,
-            type: '2027',
-            scale: p.scale,
-            tilt: p.tilt
-          });
-        }, idx * 220);
-      });
-
-      for (let i = 0; i < 12; i++) {
-        setTimeout(() => {
-          launchRocket({
-            targetX: Math.random() * W() * 0.9 + W() * 0.05,
-            targetY: Math.random() * H() * 0.48 + H() * 0.08,
-            type: 'radial',
-            scale: 0.75 + Math.random() * 0.65
-          });
-        }, 100 + i * 110);
-      }
-    }
-
-    function loop(now = 0) {
-      drawSky(now);
-
-      ctx.save();
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-      ctx.fillRect(0, 0, W(), H());
-      ctx.restore();
-
-      ctx.globalCompositeOperation = 'lighter';
-
-      for (let i = rockets.length - 1; i >= 0; i--) {
-        const r = rockets[i];
-        const prevX = r.x;
-        const prevY = r.y;
-        r.x += (r.tx - r.x) * 0.045;
-        r.y += (r.ty - r.y) * 0.055;
-
-        ctx.strokeStyle = r.color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(prevX, prevY);
-        ctx.lineTo(r.x, r.y);
-        ctx.stroke();
-
-        if (Math.hypot(r.tx - r.x, r.ty - r.y) < 14) {
-          if (r.type === '2027') explode2027At(r.tx, r.ty, r.scale, r.tilt);
-          else explodeRadial(r.tx, r.ty, r.scale, 160);
-          rockets.splice(i, 1);
-        }
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.px = p.x;
-        p.py = p.y;
-
-        if (p.mode === 'radial') {
-          p.vx *= p.drag;
-          p.vy = p.vy * p.drag + p.gravity;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.alpha -= p.decay;
-        } else {
-          p.age += 1;
-          if (p.age < 22) {
-            p.x += (p.tx - p.x) * 0.18;
-            p.y += (p.ty - p.y) * 0.18;
-          } else if (p.age < 22 + p.hold) {
-            p.x += (Math.random() - 0.5) * 0.7;
-            p.y += (Math.random() - 0.5) * 0.7;
-          } else {
-            p.y += 0.65;
-            p.alpha -= 0.025;
-          }
-        }
-
-        if (p.alpha <= 0) {
-          particles.splice(i, 1);
-          continue;
-        }
-
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = p.size;
-        ctx.beginPath();
-        ctx.moveTo(p.px, p.py);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.globalCompositeOperation = 'source-over';
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-
-    window.addEventListener('DOMContentLoaded', tryStartAudio);
-    window.addEventListener('load', tryStartAudio);
-    setTimeout(() => {
-      tryStartAudio();
-      trigger2027Salvo();
-    }, 300);
-
-    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
-      document.addEventListener(evt, tryStartAudio, { once: true });
-    });
-    audioNotice.addEventListener('click', tryStartAudio);
-
-    let tick = 0;
-    setInterval(() => {
-      if (!autoEnabled) return;
-      tick += 1;
-      const batch = 4 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < batch; i++) {
-        launchRocket({
-          targetX: Math.random() * W() * 0.88 + W() * 0.06,
-          targetY: Math.random() * H() * 0.46 + H() * 0.08,
-          type: 'radial',
-          scale: 0.7 + Math.random() * 0.75
-        });
-      }
-      if (tick % 2 === 0) {
-        launchRocket({
-          targetX: Math.random() * W() * 0.7 + W() * 0.15,
-          targetY: Math.random() * H() * 0.34 + H() * 0.14,
-          type: '2027',
-          scale: 0.6 + Math.random() * 0.52,
-          tilt: (Math.random() - 0.5) * 0.32
-        });
-      }
-    }, 999);
-
-    fireworkBtn.addEventListener('click', () => {
-      tryStartAudio();
-      trigger2027Salvo();
-    });
-  </script>
-</body>
-</html>
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.11, start
