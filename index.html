@@ -507,9 +507,13 @@
           y: cy + ry * 0.22,
           px: cx + rx * 0.22,
           py: cy + ry * 0.22,
+          vx: 0,
+          vy: 0,
+          burstReady: false,
+          burstAt: isPhrase ? 0.68 : 0.60,
           age: 0,
           life: isPhrase ? 128 : 96,
-          maxSpread: isPhrase ? 1.65 : 1.95,
+          maxSpread: isPhrase ? 1.58 : 1.82,
           gravityDrift: 0,
           alpha: 1,
           size: isPhrase ? Math.max(1.35, 1.9 * scale) : Math.max(1.5, 2.2 * scale),
@@ -664,26 +668,43 @@
           p.alpha -= p.decay;
         } else {
           p.age += 1;
-          const t = Math.min(1, p.age / p.life);
-          // Meledak kecil (0.22) -> membentuk huruf (1.0) -> terus mengembang membesar (maxSpread)
-          const eased = 1 - Math.pow(1 - t, 2.2);
-          const spread = 0.22 + eased * (p.maxSpread - 0.22);
+          const t = p.age / p.life;
 
-          if (t > 0.48) {
-            p.gravityDrift += (p.isPhrase ? 0.028 : 0.042);
-          }
+          if (t <= p.burstAt) {
+            const localT = t / p.burstAt;
+            const eased = 1 - Math.pow(1 - localT, 2.2);
+            const spread = 0.22 + eased * (p.maxSpread - 0.22);
 
-          const jitterX = (Math.random() - 0.5) * (0.2 + t * 0.9);
-          const jitterY = (Math.random() - 0.5) * (0.2 + t * 0.9);
+            if (localT > 0.55) {
+              p.gravityDrift += p.isPhrase ? 0.022 : 0.034;
+            }
 
-          p.x = p.cx + p.rx * spread + jitterX;
-          p.y = p.cy + p.ry * spread + p.gravityDrift + jitterY;
+            const nextX = p.cx + p.rx * spread + (Math.random() - 0.5) * (0.2 + localT * 0.7);
+            const nextY = p.cy + p.ry * spread + p.gravityDrift + (Math.random() - 0.5) * (0.2 + localT * 0.7);
+            p.vx = nextX - p.x;
+            p.vy = nextY - p.y;
+            p.x = nextX;
+            p.y = nextY;
 
-          const fadeStart = p.isPhrase ? 0.46 : 0.36;
-          if (t > fadeStart) {
-            const fadeT = (t - fadeStart) / (1 - fadeStart);
-            const sparkle = Math.random() < 0.14 ? 1.5 : 1;
-            p.alpha -= (p.isPhrase ? 0.014 : 0.022) * (0.4 + fadeT * 1.8) * sparkle;
+            if (localT > 0.72) {
+              p.alpha -= p.isPhrase ? 0.008 : 0.013;
+            }
+          } else {
+            if (!p.burstReady) {
+              p.burstReady = true;
+              const angle = Math.atan2(p.y - p.cy, p.x - p.cx) + (Math.random() - 0.5) * 0.9;
+              const burstSpeed = (p.isPhrase ? 1.4 : 2.1) + Math.random() * (p.isPhrase ? 2.6 : 3.6);
+              p.vx = p.vx * 0.35 + Math.cos(angle) * burstSpeed;
+              p.vy = p.vy * 0.35 + Math.sin(angle) * burstSpeed - 0.65;
+            }
+
+            p.vx *= 0.955;
+            p.vy = p.vy * 0.955 + (p.isPhrase ? 0.065 : 0.085);
+            p.x += p.vx;
+            p.y += p.vy;
+
+            const sparkle = Math.random() < 0.18 ? 2.1 : 1;
+            p.alpha -= (p.isPhrase ? 0.022 : 0.032) * sparkle;
           }
         }
 
